@@ -17,7 +17,7 @@ export interface DbExecutor {
 interface Migration {
     version: number;
     name: string;
-    sql: string | string[];
+    sql: string;
 }
 
 const MIGRATIONS: Migration[] = [
@@ -59,28 +59,6 @@ const MIGRATIONS: Migration[] = [
         version: 6,
         name: 'add_vault_membership_expiry',
         sql: `ALTER TABLE vault ADD COLUMN membership_expires_at TEXT;`
-    },
-    {
-        version: 7,
-        name: 'track_vault_mailbox_status',
-        sql: [
-            `CREATE TABLE IF NOT EXISTS vault_mailboxes (
-                vault_id TEXT PRIMARY KEY NOT NULL REFERENCES vault(id) ON DELETE CASCADE,
-                address TEXT NOT NULL,
-                authorization TEXT,
-                status TEXT NOT NULL,
-                checked_at INTEGER,
-                received_at INTEGER
-            )`,
-            `CREATE TRIGGER IF NOT EXISTS vault_mailbox_account_changed
-                AFTER UPDATE OF account ON vault
-                WHEN lower(trim(OLD.account)) <> lower(trim(NEW.account))
-                BEGIN
-                    UPDATE vault_mailboxes
-                    SET authorization = NULL, status = 'reverify', checked_at = NULL, received_at = NULL
-                    WHERE vault_id = NEW.id;
-                END`,
-        ]
     }
 ];
 
@@ -105,11 +83,7 @@ export async function migrateDatabase(db: DbExecutor) {
         console.log(`[Database] Applying v${m.version}: ${m.name}`);
         try {
             // 注意：SQLite 的 ALTER TABLE 不支持 IF NOT EXISTS，需捕获错误以防重复执行
-            if (Array.isArray(m.sql)) {
-                for (const statement of m.sql) await db.prepare(statement).run();
-            } else {
-                await db.exec(m.sql);
-            }
+            await db.exec(m.sql);
             await db.prepare("INSERT OR REPLACE INTO _schema_metadata (key, value) VALUES ('version', ?)").run(m.version.toString());
         } catch (e: any) {
             if (e.message?.includes('duplicate column name') || e.message?.includes('already exists')) {

@@ -183,13 +183,6 @@
                 </div>
               </div>
               <VaultMembershipExpiry v-if="vaultItem.membershipExpiresAt" :expires-at="vaultItem.membershipExpiresAt" :now="now" />
-              <VaultMailboxStatus
-                v-if="supportsMailbox(vaultItem.account) || mailboxes.has(vaultItem.id)"
-                :account="vaultItem.account"
-                :mailbox="mailboxes.get(vaultItem.id)"
-                :busy="mailboxBusy.has(vaultItem.id)"
-                @check="checkMailbox(vaultItem.id)"
-              />
             </el-card>
           </el-col>
         </transition-group>
@@ -252,16 +245,6 @@
         <el-form-item :label="$t('vault.membership_expiry_optional')">
           <el-input v-model="editVaultData.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
         </el-form-item>
-        <VaultMailboxEditor
-          v-if="showEditDialog && (supportsMailbox(editVaultData.account) || mailboxes.has(editVaultData.id))"
-          :key="editVaultData.id"
-          :saved-account="vault.find(item => item.id === editVaultData.id)?.account"
-          :edited-account="editVaultData.account"
-          :mailbox="mailboxes.get(editVaultData.id)"
-          :busy="mailboxBusy.has(editVaultData.id)"
-          @bind="(address, authorization) => bindMailbox(editVaultData.id, address, authorization)"
-          @unbind="unbindMailbox(editVaultData.id)"
-        />
         <el-form-item :label="$t('common.category_optional')">
           <el-select
             v-model="editVaultData.category"
@@ -335,7 +318,7 @@
  *    `useVaultList` (接收 `afterLoadRef`) -> `useTotpTimer` 实例生成 -> 绑定回调 ->
  *    下一次 Vue Query 拉回新数据时，直接调用绑定的 `updateVaultStatus` 进行后台预运算。
  */
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MoreFilled, Edit, Delete, Picture, View, Hide, CopyDocument, Loading, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -351,9 +334,6 @@ import { copyToClipboard } from '@/shared/utils/common'
 import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
 import VaultCardPassword from '@/features/vault/components/vaultCardPassword.vue'
 import VaultMembershipExpiry from '@/features/vault/components/vaultMembershipExpiry.vue'
-import VaultMailboxStatus from '@/features/vault/components/vaultMailboxStatus.vue'
-import VaultMailboxEditor from '@/features/vault/components/vaultMailboxEditor.vue'
-import { supportsMailbox, useVaultMailboxes } from '@/features/vault/composables/useVaultMailboxes'
 
 const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
@@ -377,8 +357,6 @@ const {
   showQrDialog, currentQrItem, qrCodeUrl, showSecret, formatSecret, copyCode, copySecret, copyOtpUrl,
   categoryOptions, performReorder
 } = useVaultActions(fetchVault, vault, categoryStats)
-const { mailboxes, mailboxBusy, bindMailbox, checkMailbox, unbindMailbox, refreshMailboxes } = useVaultMailboxes()
-watch(showEditDialog, (open) => { if (!open) refreshMailboxes() })
 
 // --- 精准响应式布局 ---
 const isToolbarFixed = ref(false)

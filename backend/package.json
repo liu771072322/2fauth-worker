@@ -15,7 +15,6 @@
     "hono": "4.13.23",
     "node-cron": "4.6.0",
     "nodemailer": "10.6.1",
-    "postal-mime": "4.2.1",
     "webdav": "5.11.0"
   },
   "devDependencies": {

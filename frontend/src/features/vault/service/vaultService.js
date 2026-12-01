@@ -70,28 +70,6 @@ export const vaultService = {
         return await request(`/api/vault/${encodeURIComponent(id)}/password`, { method: 'POST', cache: 'no-store' })
     },
 
-    getMailboxes() {
-        return request('/api/vault/mailbox-status', { cache: 'no-store', silent: true })
-    },
-
-    bindMailbox(id, address, authorization) {
-        return request(`/api/vault/${encodeURIComponent(id)}/mailbox`, {
-            method: 'PUT', body: JSON.stringify({ address, authorization }), cache: 'no-store', silent: true
-        })
-    },
-
-    checkMailbox(id) {
-        return request(`/api/vault/${encodeURIComponent(id)}/mailbox/check`, {
-            method: 'POST', cache: 'no-store', silent: true
-        })
-    },
-
-    unbindMailbox(id) {
-        return request(`/api/vault/${encodeURIComponent(id)}/mailbox`, {
-            method: 'DELETE', cache: 'no-store', silent: true
-        })
-    },
-
     /**
      * 更新账号信息
      * @param {string} id

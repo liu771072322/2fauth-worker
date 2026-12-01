@@ -49,27 +49,7 @@
         "settings": "系统设置",
         "logout": "退出登录"
     },
-  "mailbox": {
-    "settings": "邮箱收件状态",
-    "editor_address": "绑定邮箱：{address}",
-    "save_account_first": "请先保存新的账号标识，再回来绑定邮箱。",
-    "authorization": "IMAP 客户端授权码",
-    "bind": "绑定并检查",
-    "unbind": "解除绑定",
-    "check": "检查邮件",
-    "checking": "正在连接邮箱…",
-    "unbound": "邮箱未绑定",
-    "unchecked": "尚未检查邮件",
-    "received": "已收到验证码邮件",
-    "empty": "最近 10 分钟未找到验证码邮件",
-    "auth_failed": "邮箱授权失效或被拒绝，请重新授权",
-    "unavailable": "邮箱暂时无法检查，请重试",
-    "reverify": "账号标识已更改，请重新绑定邮箱",
-    "received_at": "邮件到达：{time}",
-    "checked_at": "上次检查：{time}",
-    "request_failed": "邮箱状态操作失败，请稍后重试"
-  },
-  "vault": {
+    "vault": {
         "add_account": "手动添加",
         "scan_qr": "扫码添加",
         "service": "服务商",
@@ -621,9 +601,6 @@
         "no_qr_found": "未能从图片中识别出有效的二维码"
     },
     "api_errors": {
-    "mailbox_provider_unsupported": "当前支持 QQ 邮箱和 163 邮箱。",
-    "mailbox_authorization_invalid": "请输入有效的 IMAP 客户端授权码。",
-    "mailbox_account_changed": "账号标识已更改，请刷新再绑定。",
         "offline": "当前处于离线模式，无法进行此操作",
         "session_expired": "会话已过期，请重新登录",
         "unauthorized": "未授权的访问",

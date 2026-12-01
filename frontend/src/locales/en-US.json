@@ -49,27 +49,7 @@
         "settings": "Settings",
         "logout": "Sign Out"
     },
-  "mailbox": {
-    "settings": "Mailbox status",
-    "editor_address": "Mailbox: {address}",
-    "save_account_first": "Save the new account identifier before linking a mailbox.",
-    "authorization": "IMAP app authorization code",
-    "bind": "Link and check",
-    "unbind": "Unlink mailbox",
-    "check": "Check mail",
-    "checking": "Connecting to mailbox…",
-    "unbound": "Mailbox not linked",
-    "unchecked": "Mailbox not checked",
-    "received": "Verification email received",
-    "empty": "No verification email found in the last 10 minutes",
-    "auth_failed": "Mailbox authorization was rejected. Reauthorize to continue.",
-    "unavailable": "Mailbox check unavailable. Try again.",
-    "reverify": "Account identifier changed. Link the mailbox again.",
-    "received_at": "Received: {time}",
-    "checked_at": "Last checked: {time}",
-    "request_failed": "The mailbox status request failed. Try again later."
-  },
-  "vault": {
+    "vault": {
         "add_account": "Manual Add",
         "scan_qr": "Scan QR Code",
         "service": "Service",
@@ -621,9 +601,6 @@
         "no_qr_found": "No valid QR code was detected in the image."
     },
     "api_errors": {
-    "mailbox_provider_unsupported": "QQ Mail and 163 Mail are currently supported.",
-    "mailbox_authorization_invalid": "Enter a valid IMAP app authorization code.",
-    "mailbox_account_changed": "The account identifier changed. Refresh before linking.",
         "offline": "Offline mode: action not allowed.",
         "session_expired": "Session expired, please login again.",
         "unauthorized": "Unauthorized access.",
