@@ -54,6 +54,11 @@ const MIGRATIONS: Migration[] = [
         version: 5,
         name: 'add_vault_account_password',
         sql: `ALTER TABLE vault ADD COLUMN account_password TEXT;`
+    },
+    {
+        version: 6,
+        name: 'add_vault_membership_expiry',
+        sql: `ALTER TABLE vault ADD COLUMN membership_expires_at TEXT;`
     }
 ];
 

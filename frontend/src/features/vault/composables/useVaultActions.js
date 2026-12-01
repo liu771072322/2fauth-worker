@@ -95,6 +95,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
             id: vaultItem.id,
             service: vaultItem.service,
             account: vaultItem.account,
+            membershipExpiresAt: vaultItem.membershipExpiresAt || '',
             category: vaultItem.category || ''
         }
         const editData = editVaultData.value

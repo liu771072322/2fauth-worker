@@ -88,6 +88,19 @@ export class VaultService {
         return await encryptField(password, this.encryptionKey);
     }
 
+    private normalizeMembershipExpiry(value: unknown): string | null {
+        if (value === null || value === undefined) return null;
+        if (typeof value === 'string') {
+            const expiry = value.trim().replace(/\\$/, '').trimEnd();
+            if (!expiry) return null;
+            if (/^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d$/.test(expiry) && !expiry.startsWith('0000')) {
+                const calendar = new Date(expiry.replace(' ', 'T') + ':00Z');
+                if (Number.isFinite(calendar.getTime()) && calendar.toISOString().slice(0, 16).replace('T', ' ') === expiry) return expiry;
+            }
+        }
+        throw new AppError('invalid_membership_expiry', 400);
+    }
+
     async getAccountPassword(id: string): Promise<string | null> {
         const item = await this.repository.findAccountPassword(id);
         if (!item) throw new AppError('account_not_found', 404);
@@ -130,6 +143,7 @@ export class VaultService {
             category: category || '',
             secret: encryptedSecret,
             accountPassword: encryptedPassword,
+            membershipExpiresAt: this.normalizeMembershipExpiry(data.membershipExpiresAt),
             algorithm: algorithm || 'SHA1',
             digits: digits || 6,
             period: period || 30,
@@ -173,12 +187,14 @@ export class VaultService {
         }
 
         const encryptedPassword = data.accountPassword === undefined ? undefined : await this.encryptAccountPassword(data.accountPassword);
+        const membershipExpiresAt = data.membershipExpiresAt === undefined ? undefined : this.normalizeMembershipExpiry(data.membershipExpiresAt);
         const updated = await this.repository.update(id, {
             service,
             account,
             category: category || '',
             secret: encryptedSecret,
             ...(encryptedPassword !== undefined && { accountPassword: encryptedPassword }),
+            ...(membershipExpiresAt !== undefined && { membershipExpiresAt }),
             ...(algorithm && { algorithm }),
             ...(digits && { digits }),
             ...(period && { period }),

@@ -52,7 +52,8 @@ export class BackupService {
     }
 
     private async generateEncryptedPayload(key: string, backupPassword: string): Promise<string> {
-        const vaultResults = await this.db.select(vaultReadColumns).from(vaultTable).all();
+        const { membershipExpiresAt: _membershipExpiresAt, ...backupReadColumns } = vaultReadColumns;
+        const vaultResults = await this.db.select(backupReadColumns).from(vaultTable).all();
         const accounts = (await Promise.all(vaultResults.map(async (row: any) => {
             const secret = await decryptField(row.secret, key);
             if (!secret) return null;

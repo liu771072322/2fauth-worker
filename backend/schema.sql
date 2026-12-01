@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS vault (
     updated_at INTEGER,
     updated_by TEXT,
     sort_order INTEGER DEFAULT 0,
-    account_password TEXT
+    account_password TEXT,
+    membership_expires_at TEXT
 );
 
 -- 云端备份源配置表

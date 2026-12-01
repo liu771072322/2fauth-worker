@@ -182,6 +182,7 @@
                   <el-icon class="is-loading"><Loading /></el-icon>
                 </div>
               </div>
+              <VaultMembershipExpiry v-if="vaultItem.membershipExpiresAt" :expires-at="vaultItem.membershipExpiresAt" :now="now" />
             </el-card>
           </el-col>
         </transition-group>
@@ -240,6 +241,9 @@
         </el-form-item>
         <el-form-item :label="$t('vault.account_password_optional')">
           <VaultPasswordField v-model="editVaultData.accountPassword" :disabled="isLoadingAccountPassword" />
+        </el-form-item>
+        <el-form-item :label="$t('vault.membership_expiry_optional')">
+          <el-input v-model="editVaultData.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
         </el-form-item>
         <el-form-item :label="$t('common.category_optional')">
           <el-select
@@ -314,7 +318,7 @@
  *    `useVaultList` (接收 `afterLoadRef`) -> `useTotpTimer` 实例生成 -> 绑定回调 ->
  *    下一次 Vue Query 拉回新数据时，直接调用绑定的 `updateVaultStatus` 进行后台预运算。
  */
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MoreFilled, Edit, Delete, Picture, View, Hide, CopyDocument, Loading, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -329,11 +333,14 @@ import { vaultService } from '@/features/vault/service/vaultService'
 import { copyToClipboard } from '@/shared/utils/common'
 import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
 import VaultCardPassword from '@/features/vault/components/vaultCardPassword.vue'
+import VaultMembershipExpiry from '@/features/vault/components/vaultMembershipExpiry.vue'
 
 const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
 const layoutStore = useLayoutStore()
 const vaultStore = useVaultStore()
+const now = ref(Date.now())
+let clock
 const getAccountLabel = (account) => account?.split(':').pop() || ''
 
 // --- 基础数据逻辑 ---
@@ -622,7 +629,11 @@ const handleUnlocked = async () => {
 
 const isInitializing = ref(true)
 defineExpose({ fetchVault })
-onMounted(handleUnlocked)
+onMounted(() => {
+  clock = setInterval(() => { now.value = Date.now() }, 1000)
+  handleUnlocked()
+})
+onUnmounted(() => clearInterval(clock))
 </script>
 
 <style scoped>

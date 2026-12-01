@@ -50,6 +50,9 @@
           <el-form-item :label="$t('common.category_optional')" prop="category">
             <el-input v-model="newVault.category" :placeholder="$t('vault.input_category_placeholder')" />
           </el-form-item>
+          <el-form-item :label="$t('vault.membership_expiry_optional')" prop="membershipExpiresAt">
+            <el-input v-model="newVault.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
+          </el-form-item>
           <el-form-item class="mt-30">
             <el-button type="primary" :loading="submitting" @click="submitAddVault" class="vault-manual-submit-btn" size="large">{{ $t('vault.confirm_add_btn') }}</el-button>
           </el-form-item>
@@ -77,7 +80,7 @@ const vaultStore = useVaultStore()
 const submitting = ref(false)
 const addFormRef = ref(null)
 const emptyVault = () => ({
-  service: '', account: '', accountPassword: '', secret: '', category: '', digits: 6, period: 30, algorithm: 'SHA1'
+  service: '', account: '', accountPassword: '', secret: '', category: '', membershipExpiresAt: '', digits: 6, period: 30, algorithm: 'SHA1'
 })
 const newVault = ref(emptyVault())
 

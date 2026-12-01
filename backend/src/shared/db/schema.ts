@@ -19,6 +19,7 @@ export const vault = sqliteTable('vault', {
   updatedBy: text('updated_by'),
   sortOrder: integer('sort_order').default(0),
   accountPassword: text('account_password'),
+  membershipExpiresAt: text('membership_expires_at'),
 });
 
 const { accountPassword: _accountPassword, ...vaultReadColumns } = getTableColumns(vault);
