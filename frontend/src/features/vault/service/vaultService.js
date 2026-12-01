@@ -6,6 +6,7 @@ import { vaultError } from '@/shared/utils/errors/vaultError'
  * @property {string} [id] - Account ID
  * @property {string} service - Service name (e.g. "Google")
  * @property {string} account - Account identifier (e.g. email)
+ * @property {string|null} [accountPassword] - Optional account password for writes
  * @property {string} secret - Base32-encoded TOTP secret
  * @property {string} [category] - Optional category label
  * @property {6|8} [digits] - OTP digit count (default: 6)
@@ -63,6 +64,10 @@ export const vaultService = {
         } catch (e) {
             throw new vaultError('Failed to create account', 'ACCOUNT_CREATE_FAILED', e)
         }
+    },
+
+    async getAccountPassword(id) {
+        return await request(`/api/vault/${encodeURIComponent(id)}/password`, { method: 'POST', cache: 'no-store' })
     },
 
     /**

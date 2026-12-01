@@ -4,7 +4,7 @@ import { BackupRepository } from '@/shared/db/repositories/backupRepository';
 import { encryptData, decryptData, encryptBackupFile } from '@/shared/utils/crypto';
 import { BackupProvider, WebDavProvider, S3Provider, TelegramProvider, GoogleDriveProvider, OneDriveProvider, BaiduNetdiskProvider, DropboxProvider, EmailProvider } from '@/features/backup/providers';
 import { decryptField } from '@/shared/db/db';
-import { vault as vaultTable, backupProviders } from '@/shared/db/schema';
+import { vault as vaultTable, vaultReadColumns, backupProviders } from '@/shared/db/schema';
 
 export class BackupService {
     private repository: BackupRepository;
@@ -52,7 +52,7 @@ export class BackupService {
     }
 
     private async generateEncryptedPayload(key: string, backupPassword: string): Promise<string> {
-        const vaultResults = await this.db.select().from(vaultTable).all();
+        const vaultResults = await this.db.select(vaultReadColumns).from(vaultTable).all();
         const accounts = (await Promise.all(vaultResults.map(async (row: any) => {
             const secret = await decryptField(row.secret, key);
             if (!secret) return null;

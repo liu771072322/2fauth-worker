@@ -70,6 +70,12 @@ vault.put('/:id', async (c) => {
     return c.json({ success: true, item });
 });
 
+vault.post('/:id/password', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const accountPassword = await getService(c).getAccountPassword(c.req.param('id'));
+    return c.json({ success: true, accountPassword });
+});
+
 // 删除账户
 vault.delete('/:id', async (c) => {
     const id = c.req.param('id');

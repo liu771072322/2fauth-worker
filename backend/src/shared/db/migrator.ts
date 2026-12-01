@@ -49,6 +49,11 @@ const MIGRATIONS: Migration[] = [
             CREATE INDEX IF NOT EXISTS idx_passkeys_user_id ON auth_passkeys(user_id);
             CREATE INDEX IF NOT EXISTS idx_rate_limits_expires ON rate_limits(expires_at);
         `
+    },
+    {
+        version: 5,
+        name: 'add_vault_account_password',
+        sql: `ALTER TABLE vault ADD COLUMN account_password TEXT;`
     }
 ];
 

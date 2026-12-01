@@ -1,3 +1,4 @@
+import { getTableColumns } from 'drizzle-orm';
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
 
 // 1. 金库项目表 (Vault Items -> mapped to 'vault' table in D1)
@@ -17,7 +18,11 @@ export const vault = sqliteTable('vault', {
   updatedAt: integer('updated_at'),
   updatedBy: text('updated_by'),
   sortOrder: integer('sort_order').default(0),
+  accountPassword: text('account_password'),
 });
+
+const { accountPassword: _accountPassword, ...vaultReadColumns } = getTableColumns(vault);
+export { vaultReadColumns };
 
 // 2. 备份提供商表 (Backup Providers)
 export const backupProviders = sqliteTable('backup_providers', {

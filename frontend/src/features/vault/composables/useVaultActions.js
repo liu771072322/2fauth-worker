@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import QRCode from 'qrcode'
 import { useVaultStore } from '@/features/vault/store/vaultStore'
@@ -26,7 +26,16 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     // --- 编辑弹窗 ---
     const showEditDialog = ref(false)
     const isEditing = ref(false)
+    const isLoadingAccountPassword = ref(false)
     const editVaultData = ref({ id: '', service: '', account: '', category: '' })
+    let originalAccountPassword
+
+    watch(showEditDialog, (open) => {
+        if (open) return
+        editVaultData.value.accountPassword = undefined
+        originalAccountPassword = undefined
+        isLoadingAccountPassword.value = false
+    }, { flush: 'sync' })
 
     // --- 二维码弹窗 ---
     const showQrDialog = ref(false)
@@ -81,20 +90,35 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     }
 
     // --- 编辑账号 ---
-    const openEditDialog = (vaultItem) => {
+    const openEditDialog = async (vaultItem) => {
         editVaultData.value = {
             id: vaultItem.id,
             service: vaultItem.service,
             account: vaultItem.account,
             category: vaultItem.category || ''
         }
+        const editData = editVaultData.value
+        originalAccountPassword = undefined
+        isLoadingAccountPassword.value = true
         showEditDialog.value = true
+        try {
+            const { accountPassword } = await vaultService.getAccountPassword(vaultItem.id)
+            if (showEditDialog.value && editVaultData.value === editData) {
+                originalAccountPassword = accountPassword ?? ''
+                editData.accountPassword = originalAccountPassword
+            }
+        } catch {
+            // The request utility displays the error. Existing data can still be edited.
+        } finally {
+            if (editVaultData.value === editData) isLoadingAccountPassword.value = false
+        }
     }
 
     const submitEditVault = async () => {
         isEditing.value = true
         try {
-            const { id, ...updateData } = editVaultData.value
+            const { id, accountPassword, ...updateData } = editVaultData.value
+            if (accountPassword !== originalAccountPassword) updateData.accountPassword = accountPassword
             const res = await vaultService.updateAccount(id, updateData)
             if (res.success) {
                 ElMessage.success(t('vault.update_success'))
@@ -209,6 +233,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
         isBulkDeleting,
         showEditDialog,
         isEditing,
+        isLoadingAccountPassword,
         editVaultData,
         showQrDialog,
         currentQrItem,

@@ -10,6 +10,9 @@
           <el-form-item :label="$t('common.account_identifier')" prop="account">
             <el-input v-model="newVault.account" :placeholder="$t('vault.input_account_placeholder')" />
           </el-form-item>
+          <el-form-item :label="$t('vault.account_password_optional')" prop="accountPassword">
+            <VaultPasswordField v-model="newVault.accountPassword" />
+          </el-form-item>
           <el-form-item :label="$t('vault.input_secret_label')" prop="secret">
             <el-input v-model="newVault.secret" :placeholder="$t('vault.input_secret_placeholder')" clearable>
               <template #append>
@@ -64,6 +67,7 @@ import { Refresh } from '@element-plus/icons-vue'
 import { bytesToBase32 } from '@/shared/utils/totp'
 import { useVaultStore } from '@/features/vault/store/vaultStore'
 import { vaultService } from '@/features/vault/service/vaultService'
+import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
 
 const emit = defineEmits(['success'])
 
@@ -72,9 +76,10 @@ const { t } = useI18n()
 const vaultStore = useVaultStore()
 const submitting = ref(false)
 const addFormRef = ref(null)
-const newVault = ref({
-  service: '', account: '', secret: '', category: '', digits: 6, period: 30, algorithm: 'SHA1'
+const emptyVault = () => ({
+  service: '', account: '', accountPassword: '', secret: '', category: '', digits: 6, period: 30, algorithm: 'SHA1'
 })
+const newVault = ref(emptyVault())
 
 const validateSecret = (rule, value, callback) => {
   if (!value) {
@@ -112,7 +117,7 @@ const submitAddVault = async () => {
         const data = await vaultService.createAccount(newVault.value)
         if (data.success) {
           ElMessage.success(t('vault.add_success'))
-          newVault.value = { service: '', account: '', secret: '', category: '', digits: 6, period: 30, algorithm: 'SHA1' }
+          newVault.value = emptyVault()
           vaultStore.markDirty() // 实际写入数据，标记缓存过期
           emit('success')
         }

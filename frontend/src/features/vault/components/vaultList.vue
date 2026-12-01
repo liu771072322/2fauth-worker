@@ -232,6 +232,9 @@
         <el-form-item :label="$t('common.account_identifier')">
           <el-input v-model="editVaultData.account" />
         </el-form-item>
+        <el-form-item :label="$t('vault.account_password_optional')">
+          <VaultPasswordField v-model="editVaultData.accountPassword" :disabled="isLoadingAccountPassword" />
+        </el-form-item>
         <el-form-item :label="$t('common.category_optional')">
           <el-select
             v-model="editVaultData.category"
@@ -318,6 +321,7 @@ import { useTotpTimer } from '@/features/vault/composables/useTotpTimer'
 import { useVaultActions } from '@/features/vault/composables/useVaultActions'
 import { vaultService } from '@/features/vault/service/vaultService'
 import { copyToClipboard } from '@/shared/utils/common'
+import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
 
 const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
@@ -335,7 +339,7 @@ const {
 const { updateVaultStatus } = useTotpTimer(vault, afterLoadRef)
 const {
   selectedIds, isBulkDeleting, toggleSelection, selectAllLoaded, handleBulkDelete,
-  showEditDialog, editVaultData, isEditing, handleCommand, submitEditVault,
+  showEditDialog, editVaultData, isEditing, isLoadingAccountPassword, handleCommand, submitEditVault,
   showQrDialog, currentQrItem, qrCodeUrl, showSecret, formatSecret, copyCode, copySecret, copyOtpUrl,
   categoryOptions, performReorder
 } = useVaultActions(fetchVault, vault, categoryStats)

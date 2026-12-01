@@ -17,8 +17,13 @@ export default {
                 run: (...params: any[]) => env.DB.prepare(sql).bind(...params).run()
             })
         };
-        // 生产环境使用 waitUntil 异步执行迁移检查，不增加请求冷启动延迟
-        ctx.waitUntil(migrateDatabase(d1Executor));
+        const migration = migrateDatabase(d1Executor);
+        const pathname = new URL(request.url).pathname;
+        if (pathname === '/api/vault' || pathname.startsWith('/api/vault/')) {
+            await migration;
+        } else {
+            ctx.waitUntil(migration);
+        }
 
         // Pass specialized DB and env vars to agnostic router
         const specializedEnv = {

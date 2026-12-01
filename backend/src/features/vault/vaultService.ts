@@ -80,6 +80,23 @@ export class VaultService {
         return `${(service || '').toString().trim().toLowerCase()}:${(account || '').toString().trim().toLowerCase()}`;
     }
 
+    private async encryptAccountPassword(password: unknown) {
+        if (password === null || password === '') return null;
+        if (typeof password !== 'string' || password.length > 1024) {
+            throw new AppError('invalid_account_password', 400);
+        }
+        return await encryptField(password, this.encryptionKey);
+    }
+
+    async getAccountPassword(id: string): Promise<string | null> {
+        const item = await this.repository.findAccountPassword(id);
+        if (!item) throw new AppError('account_not_found', 404);
+        if (item.accountPassword === null) return null;
+        const password = await decryptField(item.accountPassword, this.encryptionKey);
+        if (typeof password !== 'string') throw new AppError('account_password_unavailable', 500);
+        return password;
+    }
+
     async createAccount(userId: string, data: any) {
         let { service, account, category, secret, digits, period, algorithm } = data;
 
@@ -103,6 +120,7 @@ export class VaultService {
 
         const normalizedSecret = secret.replace(/\s/g, '').toUpperCase();
         const encryptedSecret = await encryptField(normalizedSecret, this.encryptionKey);
+        const encryptedPassword = data.accountPassword === undefined ? null : await this.encryptAccountPassword(data.accountPassword);
         const maxSort = await this.repository.getMaxSortOrder();
 
         return await this.repository.create({
@@ -111,6 +129,7 @@ export class VaultService {
             account,
             category: category || '',
             secret: encryptedSecret,
+            accountPassword: encryptedPassword,
             algorithm: algorithm || 'SHA1',
             digits: digits || 6,
             period: period || 30,
@@ -153,11 +172,13 @@ export class VaultService {
             encryptedSecret = existing.secret;
         }
 
+        const encryptedPassword = data.accountPassword === undefined ? undefined : await this.encryptAccountPassword(data.accountPassword);
         const updated = await this.repository.update(id, {
             service,
             account,
             category: category || '',
             secret: encryptedSecret,
+            ...(encryptedPassword !== undefined && { accountPassword: encryptedPassword }),
             ...(algorithm && { algorithm }),
             ...(digits && { digits }),
             ...(period && { period }),

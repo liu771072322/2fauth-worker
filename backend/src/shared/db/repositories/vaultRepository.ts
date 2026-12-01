@@ -1,5 +1,7 @@
 import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
-import { vault, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
+import { vault, vaultReadColumns, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
+
+type VaultRecord = Omit<VaultItem, 'accountPassword'>;
 
 export class VaultRepository {
     private db: any;
@@ -11,9 +13,9 @@ export class VaultRepository {
     /**
      * 获取所有的 vault items (2FA accounts)
      */
-    async findAll(): Promise<VaultItem[]> {
+    async findAll(): Promise<VaultRecord[]> {
         return await this.db
-            .select()
+            .select(vaultReadColumns)
             .from(vault)
             .orderBy(desc(vault.createdAt));
     }
@@ -31,8 +33,8 @@ export class VaultRepository {
     /**
      * 分页查询
      */
-    async findPaginated(page: number, limit: number, search: string = '', category: string = ''): Promise<VaultItem[]> {
-        let query = this.db.select().from(vault);
+    async findPaginated(page: number, limit: number, search: string = '', category: string = ''): Promise<VaultRecord[]> {
+        let query = this.db.select(vaultReadColumns).from(vault);
 
         const conditions = [];
         if (search) {
@@ -113,9 +115,9 @@ export class VaultRepository {
     /**
      * 根据 ID 获取单个 item
      */
-    async findById(id: string): Promise<VaultItem | undefined> {
+    async findById(id: string): Promise<VaultRecord | undefined> {
         const result = await this.db
-            .select()
+            .select(vaultReadColumns)
             .from(vault)
             .where(eq(vault.id, id))
             .limit(1);
@@ -123,14 +125,23 @@ export class VaultRepository {
         return result[0];
     }
 
+    async findAccountPassword(id: string): Promise<{ accountPassword: string | null } | undefined> {
+        const result = await this.db
+            .select({ accountPassword: vault.accountPassword })
+            .from(vault)
+            .where(eq(vault.id, id))
+            .limit(1);
+        return result[0];
+    }
+
     /**
      * 根据 service/account 查找记录 (大小写不敏感，自动 trim)
      */
-    async findByServiceAccount(service: string, account: string): Promise<VaultItem | undefined> {
+    async findByServiceAccount(service: string, account: string): Promise<VaultRecord | undefined> {
         const normalizedService = service.trim().toLowerCase();
         const normalizedAccount = account.trim().toLowerCase();
         const result = await this.db
-            .select()
+            .select(vaultReadColumns)
             .from(vault)
             .where(
                 and(
@@ -145,8 +156,8 @@ export class VaultRepository {
     /**
      * 创建一个新 item
      */
-    async create(item: NewVaultItem): Promise<VaultItem> {
-        const result = await this.db.insert(vault).values(item).returning();
+    async create(item: NewVaultItem): Promise<VaultRecord> {
+        const result = await this.db.insert(vault).values(item).returning(vaultReadColumns);
         return result[0];
     }
 
@@ -166,7 +177,7 @@ export class VaultRepository {
     /**
      * 更新一个 item
      */
-    async update(id: string, data: Partial<NewVaultItem>): Promise<VaultItem | undefined> {
+    async update(id: string, data: Partial<NewVaultItem>): Promise<VaultRecord | undefined> {
         const existing = await this.findById(id);
         if (!existing) return undefined;
 
@@ -174,7 +185,7 @@ export class VaultRepository {
             .update(vault)
             .set({ ...data, updatedAt: Date.now() })
             .where(eq(vault.id, id))
-            .returning();
+            .returning(vaultReadColumns);
 
         return result[0];
     }
