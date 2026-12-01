@@ -58,7 +58,7 @@ function isLoginMail(rawHeaders: string, address: string) {
     const shortChatGptTitle = /(?:\bChatGPT(?:\s+(?:verification|one[ -]time))?\s+(?:code|OTP)\b|ChatGPT\s*(?:验证码|驗證碼))/i.test(title)
         && sender.address?.toLowerCase() !== 'noreply@openai.com';
     return (explicitLogin || shortChatGptTitle)
-        && /(?:\b(?:code|otp|verification)\b|验证码|驗證碼|验证|驗證)/i.test(title)
+        && /(?:\b(?:code|otp|verification)\b|验证码|驗證碼|验证|驗證|(?:登录|登入)\s*(?:代码|代碼))/i.test(title)
         && !/(?:reset|change|sign[ -]?up|注册|重置|修改)/i.test(title);
 }
 
