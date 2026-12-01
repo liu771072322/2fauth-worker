@@ -140,7 +140,19 @@
                 </el-dropdown>
               </div>
 
-              <p class="vault-name">{{ vaultItem.account?.includes(':') ? vaultItem.account.split(':').pop() : vaultItem.account }}</p>
+              <div class="vault-account-row">
+                <p class="vault-name">{{ getAccountLabel(vaultItem.account) }}</p>
+                <el-button
+                  v-if="getAccountLabel(vaultItem.account)"
+                  class="vault-account-copy"
+                  type="primary"
+                  link
+                  :icon="CopyDocument"
+                  :title="$t('common.copy')"
+                  :aria-label="`${$t('common.copy')}: ${getAccountLabel(vaultItem.account)}`"
+                  @click.stop="copyToClipboard(getAccountLabel(vaultItem.account))"
+                />
+              </div>
 
               <div class="code-display-area" @click.stop="copyCode(vaultItem)">
                 <div class="code-left">
@@ -184,7 +196,7 @@
                 </div>
                 <el-icon class="more-icon"><MoreFilled /></el-icon>
               </div>
-              <p class="vault-name">{{ draggedItem.account?.includes(':') ? draggedItem.account.split(':').pop() : draggedItem.account }}</p>
+              <p class="vault-name">{{ getAccountLabel(draggedItem.account) }}</p>
               <div class="code-display-area">
                 <div class="code-left">
                   <div class="current-code" :data-digits="draggedItem.digits">{{ draggedItem.currentCode }}</div>
@@ -305,11 +317,13 @@ import { useVaultList } from '@/features/vault/composables/useVaultList'
 import { useTotpTimer } from '@/features/vault/composables/useTotpTimer'
 import { useVaultActions } from '@/features/vault/composables/useVaultActions'
 import { vaultService } from '@/features/vault/service/vaultService'
+import { copyToClipboard } from '@/shared/utils/common'
 
 const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
 const layoutStore = useLayoutStore()
 const vaultStore = useVaultStore()
+const getAccountLabel = (account) => account?.split(':').pop() || ''
 
 // --- 基础数据逻辑 ---
 const afterLoadRef = ref(null)
@@ -599,3 +613,24 @@ const isInitializing = ref(true)
 defineExpose({ fetchVault })
 onMounted(handleUnlocked)
 </script>
+
+<style scoped>
+.vault-account-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 0 10px 24px;
+}
+
+.vault-account-row .vault-name {
+  min-width: 0;
+  margin: 0;
+}
+
+.vault-account-copy {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  margin-top: -4px;
+}
+</style>
