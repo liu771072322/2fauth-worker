@@ -33,8 +33,11 @@ export class VaultRepository {
     /**
      * 分页查询
      */
-    async findPaginated(page: number, limit: number, search: string = '', category: string = ''): Promise<VaultRecord[]> {
-        let query = this.db.select(vaultReadColumns).from(vault);
+    async findPaginated(page: number, limit: number, search: string = '', category: string = ''): Promise<(VaultRecord & { hasAccountPassword: boolean })[]> {
+        let query = this.db.select({
+            ...vaultReadColumns,
+            hasAccountPassword: sql<boolean>`${vault.accountPassword} IS NOT NULL`.mapWith(Boolean),
+        }).from(vault);
 
         const conditions = [];
         if (search) {

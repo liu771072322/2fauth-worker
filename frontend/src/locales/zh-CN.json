@@ -83,6 +83,8 @@
         "input_account_placeholder": "请输入账号或邮箱",
         "account_password_optional": "账号密码（可选）",
         "copy_account_password": "复制账号密码",
+        "show_account_password": "显示账号密码",
+        "hide_account_password": "隐藏账号密码",
         "input_secret_label": "安全密钥 (Base32格式)",
         "input_secret_placeholder": "请输入 16 位以上的安全密钥",
         "generate_random_secret": "随机生成密钥",

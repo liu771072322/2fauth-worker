@@ -154,6 +154,12 @@
                 />
               </div>
 
+              <VaultCardPassword
+                v-if="vaultItem.hasAccountPassword"
+                :key="vaultItem.updatedAt"
+                :id="vaultItem.id"
+              />
+
               <div class="code-display-area" @click.stop="copyCode(vaultItem)">
                 <div class="code-left">
                   <div class="current-code" :data-digits="vaultItem.digits">{{ vaultItem.currentCode || '------' }}</div>
@@ -322,6 +328,7 @@ import { useVaultActions } from '@/features/vault/composables/useVaultActions'
 import { vaultService } from '@/features/vault/service/vaultService'
 import { copyToClipboard } from '@/shared/utils/common'
 import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
+import VaultCardPassword from '@/features/vault/components/vaultCardPassword.vue'
 
 const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
