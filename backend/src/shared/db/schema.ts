@@ -25,6 +25,15 @@ export const vault = sqliteTable('vault', {
 const { accountPassword: _accountPassword, ...vaultReadColumns } = getTableColumns(vault);
 export { vaultReadColumns };
 
+export const vaultMailboxes = sqliteTable('vault_mailboxes', {
+  vaultId: text('vault_id').notNull().primaryKey().references(() => vault.id, { onDelete: 'cascade' }),
+  address: text('address').notNull(),
+  authorization: text('authorization'),
+  status: text('status').notNull(),
+  checkedAt: integer('checked_at'),
+  receivedAt: integer('received_at'),
+});
+
 // 2. 备份提供商表 (Backup Providers)
 export const backupProviders = sqliteTable('backup_providers', {
   id: integer('id').primaryKey({ autoIncrement: true }),

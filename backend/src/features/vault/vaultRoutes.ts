@@ -3,6 +3,7 @@ import { EnvBindings } from '@/app/config';
 import { authMiddleware } from '@/shared/middleware/auth';
 import { rateLimit } from '@/shared/middleware/rateLimitMiddleware';
 import { VaultService } from '@/features/vault/vaultService';
+import { MailboxService } from '@/features/vault/mailboxService';
 import { VaultRepository } from '@/shared/db/repositories/vaultRepository';
 // No createDb required here as DB is instantiated at the root (worker.ts/server.ts) and passed via c.env
 
@@ -16,6 +17,31 @@ const getService = (c: any) => {
 };
 
 vault.use('/*', authMiddleware);
+
+vault.get('/mailbox-status', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json({ success: true, mailboxes: await new MailboxService(c.env).list() });
+});
+
+const limitMailboxChecks = rateLimit({ windowMs: 60_000, max: 10 });
+
+vault.put('/:id/mailbox', limitMailboxChecks, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const mailbox = await new MailboxService(c.env).bind(c.req.param().id, await c.req.json());
+    return c.json({ success: true, mailbox });
+});
+
+vault.post('/:id/mailbox/check', limitMailboxChecks, async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const mailbox = await new MailboxService(c.env).check(c.req.param().id);
+    return c.json({ success: true, mailbox });
+});
+
+vault.delete('/:id/mailbox', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    await new MailboxService(c.env).unbind(c.req.param('id'));
+    return c.json({ success: true, mailbox: null });
+});
 
 // 获取所有账户 (分页+搜索)
 vault.get('/', async (c) => {

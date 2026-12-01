@@ -119,7 +119,8 @@ const envTemplate = {
     ENCRYPTION_KEY: process.env.ENCRYPTION_KEY || '',
     JWT_SECRET: process.env.JWT_SECRET || '',
     OAUTH_ALLOWED_USERS: process.env.OAUTH_ALLOWED_USERS || '',
-    ...process.env
+    ...process.env,
+    MAILBOX_NODE_RUNTIME: true,
 };
 
 // 8. Define the ASSETS.fetch logic for Node.js
