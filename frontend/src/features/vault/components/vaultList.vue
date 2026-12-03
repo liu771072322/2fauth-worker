@@ -116,10 +116,18 @@
               @touchstart.passive="handleTouchStart($event, vaultItem.id)"
             >
               <div class="card-header">
-                <div class="service-info">
+                <div class="account-heading">
                   <el-checkbox :model-value="selectedIds.includes(vaultItem.id)" @change="toggleSelection(vaultItem.id)" @click.stop />
-                  <h3 class="service-name" :title="vaultItem.service">{{ vaultItem.service }}</h3>
-                  <el-tag size="small" v-if="vaultItem.category" effect="light">{{ vaultItem.category }}</el-tag>
+                  <h3 class="account-title">
+                    <button v-if="getAccountLabel(vaultItem.account)" type="button" class="account-copy"
+                      :aria-label="`${$t('common.copy')}: ${getAccountLabel(vaultItem.account)}`"
+                      @click.stop="copyToClipboard(getAccountLabel(vaultItem.account))" @mousedown.stop @touchstart.stop>
+                      {{ getAccountLabel(vaultItem.account) }}
+                    </button>
+                    <span v-else>—</span>
+                  </h3>
+                  <el-tag v-if="vaultItem.category" size="small" effect="light" class="account-category"
+                    :title="vaultItem.category">{{ vaultItem.category }}</el-tag>
                 </div>
                 
                 <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, vaultItem)">
@@ -140,30 +148,16 @@
                 </el-dropdown>
               </div>
 
-              <div class="vault-account-row">
-                <p class="vault-name">{{ getAccountLabel(vaultItem.account) }}</p>
-                <el-button
-                  v-if="getAccountLabel(vaultItem.account)"
-                  class="vault-account-copy"
-                  type="primary"
-                  link
-                  :icon="CopyDocument"
-                  :title="$t('common.copy')"
-                  :aria-label="`${$t('common.copy')}: ${getAccountLabel(vaultItem.account)}`"
-                  @click.stop="copyToClipboard(getAccountLabel(vaultItem.account))"
-                />
-              </div>
-
               <VaultCardPassword
                 v-if="vaultItem.hasAccountPassword"
                 :key="vaultItem.updatedAt"
                 :id="vaultItem.id"
               />
 
+              <h4 class="authenticator-label">{{ $t('vault.authenticator_label') }}</h4>
               <div class="code-display-area" @click.stop="copyCode(vaultItem)">
                 <div class="code-left">
                   <div class="current-code" :data-digits="vaultItem.digits">{{ vaultItem.currentCode || '------' }}</div>
-                  <div class="next-code" v-if="vaultItem.nextCode" :data-digits="vaultItem.digits">{{ vaultItem.nextCode }}</div>
                 </div>
                 <div class="code-right" v-if="vaultItem.currentCode !== '------'">
                   <el-progress 
@@ -198,14 +192,14 @@
           >
             <el-card class="vault-card" shadow="always">
               <div class="card-header">
-                <div class="service-info">
+                <div class="account-heading">
                   <el-checkbox :model-value="false" disabled />
-                  <h3 class="service-name">{{ draggedItem.service }}</h3>
-                  <el-tag size="small" v-if="draggedItem.category" effect="light">{{ draggedItem.category }}</el-tag>
+                  <h3 class="account-title">{{ getAccountLabel(draggedItem.account) || '—' }}</h3>
+                  <el-tag v-if="draggedItem.category" size="small" effect="light" class="account-category">{{ draggedItem.category }}</el-tag>
                 </div>
                 <el-icon class="more-icon"><MoreFilled /></el-icon>
               </div>
-              <p class="vault-name">{{ getAccountLabel(draggedItem.account) }}</p>
+              <h4 class="authenticator-label">{{ $t('vault.authenticator_label') }}</h4>
               <div class="code-display-area">
                 <div class="code-left">
                   <div class="current-code" :data-digits="draggedItem.digits">{{ draggedItem.currentCode }}</div>
@@ -235,11 +229,8 @@
     <!-- 业务 Dialogs (保持原有逻辑) -->
     <el-dialog v-model="showEditDialog" :title="$t('common.edit_account')" :width="layoutStore.isMobile ? '90%' : '400px'" destroy-on-close>
       <el-form :model="editVaultData" label-position="top">
-        <el-form-item :label="$t('common.service_name')">
-          <el-input v-model="editVaultData.service" />
-        </el-form-item>
-        <el-form-item :label="$t('common.account_identifier')">
-          <el-input v-model="editVaultData.account" />
+        <el-form-item :label="$t('vault.email_address')">
+          <el-input v-model="editVaultData.account" inputmode="email" />
         </el-form-item>
         <el-form-item :label="$t('vault.account_password_optional')">
           <VaultPasswordField v-model="editVaultData.accountPassword" :disabled="isLoadingAccountPassword" />
@@ -658,22 +649,54 @@ onUnmounted(() => clearInterval(clock))
 </script>
 
 <style scoped>
-.vault-account-row {
+.account-heading {
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  margin: 0 0 10px 24px;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  margin-right: 10px;
 }
 
-.vault-account-row .vault-name {
+.account-title {
+  color: var(--el-text-color-primary);
+  font-size: 16px;
   min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.vault-account-copy {
-  flex: none;
-  min-width: 28px;
-  min-height: 28px;
-  margin-top: -4px;
+.account-copy {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--el-color-primary);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.account-category {
+  flex: 0 0 auto;
+  max-width: min(40%, 120px);
+}
+
+.account-category :deep(.el-tag__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.authenticator-label {
+  margin: 4px 0 4px 24px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.code-display-area {
+  margin-top: 0;
+  padding-top: 0;
 }
 </style>

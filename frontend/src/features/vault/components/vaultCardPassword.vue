@@ -82,7 +82,7 @@ async function copyPassword() {
   display: flex;
   align-items: flex-start;
   gap: 4px;
-  margin: -10px 0 10px 24px;
+  margin: 0 0 5px 24px;
 }
 
 .vault-password-toggle {

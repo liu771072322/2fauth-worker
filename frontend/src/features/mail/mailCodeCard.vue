@@ -1,16 +1,17 @@
 <template>
   <div class="mail-code-card" @click.stop @mousedown.stop @touchstart.stop>
+    <h4 class="mail-code-label">邮箱验证码</h4>
+    <template v-if="result">
+      <button class="mail-code" type="button" aria-label="复制邮件验证码" @click="copyCode">{{ result.code }}</button>
+      <div class="mail-receive-time">获取时间 {{ receiveTime }}</div>
+    </template>
     <el-button v-if="!boundMailbox" size="small" @click="openBinding">绑定收件邮箱</el-button>
     <template v-else>
       <el-button size="small" :loading="waiting" @click="query">{{ queried ? '重新查询' : '查邮件验证码' }}</el-button>
       <el-button size="small" text @click="openBinding">管理绑定</el-button>
     </template>
-    <p v-if="waiting" role="status">正在等待验证码</p>
-    <p v-else-if="status" role="status">{{ status }}</p>
-    <template v-if="result">
-      <button class="mail-code" type="button" aria-label="复制邮件验证码" @click="copyCode">{{ result.code }}</button>
-      <div>获取时间 {{ receiveTime }}</div>
-    </template>
+    <p v-if="waiting" class="mail-status" role="status">正在等待验证码</p>
+    <p v-else-if="status" class="mail-status" role="status">{{ status }}</p>
     <el-dialog v-model="bindingOpen" append-to-body title="绑定收件邮箱" width="min(440px, 90vw)">
       <el-select v-model="selectedId" placeholder="请选择收件邮箱" style="width: 100%">
         <el-option v-for="mailbox in choices" :key="mailbox.id" :label="mailbox.address" :value="mailbox.id" />
@@ -127,5 +128,17 @@ async function copyCode() {
 
 <style scoped>
 .mail-code-card { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--el-border-color-lighter); }
-.mail-code { display: block; padding: 0; border: 0; background: transparent; color: var(--el-color-primary); font-size: 24px; font-weight: 700; cursor: pointer; }
+.mail-code-label { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.mail-code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--el-color-primary);
+  font: 700 24px/1.2 ui-monospace, monospace;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.mail-receive-time { margin: 3px 0 8px; color: var(--el-text-color-secondary); font-size: 12px; }
+.mail-status { margin: 6px 0 0; color: var(--el-text-color-secondary); font-size: 12px; }
 </style>

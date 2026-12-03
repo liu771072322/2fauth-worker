@@ -50,6 +50,8 @@
         "logout": "Sign Out"
     },
     "vault": {
+        "email_address": "Email address",
+        "authenticator_label": "2FA Authenticator",
         "add_account": "Manual Add",
         "scan_qr": "Scan QR Code",
         "service": "Service",
