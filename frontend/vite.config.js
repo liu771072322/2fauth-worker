@@ -90,16 +90,17 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
-        navigateFallback: '/index.html',
-        // 排除 API 和 Vite 开发环境下的内部路径，防止 Service Worker 拦截干扰
-        navigateFallbackDenylist: [
-          /^\/api/,
-          /\/@vite\//,
-          /\/@fs\//,
-          /\/@id\//,
-          /node_modules/
-        ],
+        navigateFallback: null,
+        directoryIndex: null,
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === 'navigate'
+              && !/^\/(?:api(?:\/|$)|@vite\/|@fs\/|@id\/|node_modules\/)/.test(url.pathname),
+            handler: 'NetworkOnly',
+            options: {
+              precacheFallback: { fallbackURL: '/index.html' },
+            }
+          },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api'),
             handler: 'NetworkOnly'

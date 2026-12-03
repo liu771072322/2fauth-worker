@@ -72,7 +72,7 @@ app.use(VueQueryPlugin, {
 const vaultStore = useVaultStore()
 const authUserStore = useAuthUserStore()
 
-Promise.all([
+Promise.allSettled([
   vaultStore.init(),
   authUserStore.init()
 ]).then(() => {

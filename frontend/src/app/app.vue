@@ -20,6 +20,7 @@ const router = useRouter()
 const layoutStore = useLayoutStore()
 
 const isAppLoading = ref(true)
+const startupFailed = ref(false)
 
 const layoutComponent = computed(() => {
   if (route.meta.layout === 'blank' || !route.meta.requiresAuth) {
@@ -28,11 +29,10 @@ const layoutComponent = computed(() => {
   return MainLayout
 })
 
-router.isReady().then(() => {
-  // Give it a tiny delay to ensure DOM is fully painted with proper matched route and meta
-  setTimeout(() => {
-    isAppLoading.value = false
-  }, 100)
+router.isReady().catch(() => {
+  startupFailed.value = true
+}).finally(() => {
+  isAppLoading.value = false
 })
 
 // 移动端菜单打开时锁定背景滚动
@@ -70,15 +70,19 @@ onBeforeUnmount(() => {
 
 <template>
   <el-config-provider :locale="elementLocale">
-    <!-- 全局初始加载白屏遮罩 (主要用于 /login 和 /health 等外部页面隐藏身份验证时的跳转闪烁) -->
-    <div v-show="isAppLoading && route.path !== '/'" class="global-app-shell">
+    <div v-if="isAppLoading || startupFailed" class="global-app-shell">
       <div class="shell-content">
-        <el-icon class="is-loading shell-spinner" :size="48"><Loading /></el-icon>
+        <template v-if="startupFailed">
+          <p role="alert">页面加载失败。</p>
+          <a href="/">重新打开</a>
+        </template>
+        <el-icon v-else class="is-loading shell-spinner" :size="48" role="status"
+          :aria-label="$t('common.loading_data')"><Loading /></el-icon>
       </div>
     </div>
 
     <!-- 主体应用 (等 Router 就绪后再挂载) -->
-    <div class="app-container" v-show="!isAppLoading || route.path === '/'">
+    <div v-else class="app-container">
       <!-- 方案A: 全局离线横幅 -->
       <el-alert
         v-if="showOfflineBanner"

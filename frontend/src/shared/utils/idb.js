@@ -9,7 +9,17 @@ function openDB() {
         const request = indexedDB.open(DB_NAME, DB_VERSION)
 
         request.onerror = () => reject(request.error)
-        request.onsuccess = () => resolve(request.result)
+        let blocked = false
+        request.onblocked = () => {
+            blocked = true
+            reject(new Error('IndexedDB is blocked by another window'))
+        }
+        request.onsuccess = () => {
+            const db = request.result
+            db.onversionchange = () => db.close()
+            if (blocked) db.close()
+            else resolve(db)
+        }
 
         request.onupgradeneeded = (event) => {
             const db = event.target.result
