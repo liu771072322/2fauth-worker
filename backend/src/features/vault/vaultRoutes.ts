@@ -19,6 +19,7 @@ vault.use('/*', authMiddleware);
 
 // 获取所有账户 (分页+搜索)
 vault.get('/', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
     // 解析查询参数
     const page = parseInt(c.req.query('page') || '1', 10);
     const limit = parseInt(c.req.query('limit') || '12', 10);

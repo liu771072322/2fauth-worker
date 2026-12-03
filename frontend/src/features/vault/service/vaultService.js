@@ -43,7 +43,7 @@ export const vaultService = {
                 search,
                 category
             })
-            return await request(`/api/vault?${params.toString()}`)
+            return await request(`/api/vault?${params.toString()}`, { cache: 'no-store' })
         } catch (e) {
             throw new vaultError('Failed to fetch vault list', 'VAULT_FETCH_FAILED', e)
         }

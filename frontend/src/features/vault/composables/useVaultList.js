@@ -10,9 +10,7 @@ import { vaultService } from '@/features/vault/service/vaultService'
  * 1. 渲染时序防闪烁: 采用「两级渲染策略」。针对已有账号（已包含计算好的 TOTP 验证码）直接复用；
  *    针对新加载分页的新账号，先触发 `afterLoadRef` 在后台预计算验证码，完成之后再赋值给 `vault.value`。
  *    这种先计算后一次性赋值的浅引用 (shallowRef) 机制，避免了验证码变为 "------" 然后闪换的情况。
- * 2. 缓存秒开机制: `staleTime` 设置为 60s。当用户从外部组件切回主页时，若在 60s 内，
- *    直接利用 Vue Query 的现有缓存（保留已有账号的 TOTP `currentCode` 和动态倒计时 `remaining`），
- *    消除 Loading 空白期的出现。也不会触发多余的重复分页加载以及昂贵的 PBKDF2 （`vaultStore.saveData`）加解密迭代开销。
+ * 2. 缓存秒开机制: 使用现有列表即时渲染，进入列表或回到窗口时在后台同步。
  * 3. 并发解耦: 本 Composable `useVaultList` 独立负责 Vue Query 分页和本地缓存维护（`vaultStore.saveData`）。
  *    对于后续验证码计算的具体逻辑，委托给外部通过参数 `afterLoadRef` 回调。
  * 4. 离线解密与存储绑定 (Device Key): 
@@ -25,6 +23,7 @@ export function useVaultList(afterLoadRef = null) {
     const queryClient = useQueryClient()
 
     const vault = shallowRef([])
+    const hasAppliedQueryData = ref(false)
     const searchQuery = ref('')
     const selectedCategory = ref('') // Added for filtering
     const pageSize = ref(12)
@@ -64,6 +63,7 @@ export function useVaultList(afterLoadRef = null) {
         isLoading,
         isFetching,
         isError,
+        isPlaceholderData,
         refetch
     } = useInfiniteQuery({
         queryKey: ['vault', searchQuery, selectedCategory], // Removed sortBy from queryKey
@@ -74,15 +74,17 @@ export function useVaultList(afterLoadRef = null) {
             return page < totalPages ? page + 1 : undefined
         },
         enabled: computed(() => vaultStore.isUnlocked),
-        // 60 秒内切换回来直接用缓存，不触发逐页重拉（避免多次 PBKDF2 saveData 开销）
-        // invalidateQueries / resetQueries 调用时会忽略 staleTime，强制立即刷新
         staleTime: 60 * 1000,
+        refetchOnMount: 'always',
+        refetchOnWindowFocus: 'always',
         placeholderData: keepPreviousData,
     })
 
     // 监听数据变化，同步到本地 vault 引用
-    watch(data, async (newData) => {
-        if (!newData) return
+    watch([data, isPlaceholderData], async ([newData, isPlaceholder], _previous, onCleanup) => {
+        if (!newData || isPlaceholder) return
+        let superseded = false
+        onCleanup(() => { superseded = true })
 
         // 智能合并：保留已有账号的 TOTP 实时状态，新增账号初始化响应式属性
         const flatVault = newData.pages.flatMap(p => p.vault || [])
@@ -131,22 +133,25 @@ export function useVaultList(afterLoadRef = null) {
         }
 
         // 3. 一次赋值完成渲染
+        if (superseded) return
+        hasAppliedQueryData.value = true
         vault.value = merged
 
         // 无搜索词时异步保存缓存 (包含分类统计)
-        if (!searchQuery.value && vaultStore.isUnlocked) {
+        if (!searchQuery.value && !selectedCategory.value && vaultStore.isUnlocked) {
             setTimeout(async () => {
+                if (superseded) return
                 try {
                     await vaultStore.saveData({
                         vault: merged,
                         // 保存当前分类统计原始数据到持久层
                         categoryStats: newData.pages[0]?.categoryStats || []
                     })
-                    vaultStore.clearDirty()
+                    if (!superseded) vaultStore.clearDirty()
                 } catch (e) { }
             }, 0)
         }
-    }, { deep: false })
+    }, { immediate: true })
 
     // 公开的 fetchVault 方法（用于父组件通过 ref 手工刷新）
     // 使用 invalidateQueries 而非 resetQueries：保留缓存仅标记为过期，
@@ -174,6 +179,7 @@ export function useVaultList(afterLoadRef = null) {
 
     return {
         vault,
+        hasAppliedQueryData,
         searchQuery,
         selectedCategory,
         categoryStats,

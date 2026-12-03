@@ -305,10 +305,7 @@
  * 
  * 架构说明 (Architecture Notes):
  * 1. 离线优先与秒开 (Offline-First Initialization): 
- *    `isInitializing` 状态拦截了组件初筛。生命周期 `onMounted` 时优先呼叫 `handleUnlocked` 读取
- *    `localStorage` 加密缓存 (`vaultStore.getData()`)。读取闭环后关闭 `isInitializing` 使得 
- *    UI 瞬间呈现历史数据，随后交由 Vue Query 在后台默默触发真实网络同步 (`fetchVault`) 更新状态，
- *    达到丝滑“秒开”极致体验。
+ *    IndexedDB 缓存和网络并行读取。若缓存先到，可先展示历史数据；查询数据应用后，舍弃迟到的缓存。
  * 2. 消除瀑布流计算 (Heavy Compute Deferment): 
  *    将获取到缓存后极其冗长的 Hash 计算任务 `updateVaultStatus()` 通过 `setTimeout(..., 0)`
  *    推至浏览器的后续事件队列中，彻底让出 JavaScript 渲染主线程，保障金库大列表在手机端冷启动不白屏、不阻塞。
@@ -346,7 +343,7 @@ const getAccountLabel = (account) => account?.split(':').pop() || ''
 // --- 基础数据逻辑 ---
 const afterLoadRef = ref(null)
 const {
-  vault, searchQuery, selectedCategory, isLoading, isFetching, isFetchingNextPage,
+  vault, hasAppliedQueryData, searchQuery, selectedCategory, isLoading, isFetching, isFetchingNextPage,
   hasNextPage, totalItems, absoluteTotalItems, categoryStats, localCategoryStats, fetchVault, handleLoadMore, refetch, isLoadMoreDisabled
 } = useVaultList(afterLoadRef)
 
@@ -612,7 +609,7 @@ const handleUnlocked = async () => {
             return
         }
         const vaultData = await vaultStore.getData()
-        if (vaultData) {
+        if (vaultData && !hasAppliedQueryData.value) {
             if (vaultData.vault) {
                 vault.value = vaultData.vault
                 setTimeout(() => updateVaultStatus(), 0)
@@ -622,12 +619,15 @@ const handleUnlocked = async () => {
                 localCategoryStats.value = vaultData.categoryStats
             }
         }
+    } catch {
+        // Let the network query populate the list when the local cache cannot be opened.
     } finally {
-        isInitializing.value = false
+        isReadingCache.value = false
     }
 }
 
-const isInitializing = ref(true)
+const isReadingCache = ref(true)
+const isInitializing = computed(() => isReadingCache.value && !hasAppliedQueryData.value)
 defineExpose({ fetchVault })
 onMounted(() => {
   clock = setInterval(() => { now.value = Date.now() }, 1000)
