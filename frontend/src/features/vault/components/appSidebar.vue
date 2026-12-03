@@ -39,6 +39,9 @@
       <el-menu-item index="tools">
         <el-icon><Tools /></el-icon><template #title><span>{{ $t('menu.tools') }}</span></template>
       </el-menu-item>
+      <el-menu-item index="mail-settings">
+        <el-icon><Message /></el-icon><template #title><span>邮箱设置</span></template>
+      </el-menu-item>
 
       <el-menu-item index="security">
         <el-icon><iconFingerprint /></el-icon><template #title><span>{{ $t('menu.security') }}</span></template>
@@ -122,6 +125,9 @@
         <el-menu-item index="tools">
           <el-icon><Tools /></el-icon><span>{{ $t('menu.tools') }}</span>
         </el-menu-item>
+        <el-menu-item index="mail-settings">
+          <el-icon><Message /></el-icon><span>邮箱设置</span>
+        </el-menu-item>
         <el-menu-item index="security">
           <el-icon><iconFingerprint /></el-icon><span>{{ $t('menu.security') }}</span>
         </el-menu-item>
@@ -148,7 +154,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   CopyDocument, Plus, Camera, Edit, Sort, Upload, Download,
-  Cloudy, Sunny, Moon, SwitchButton, Fold, Expand, Tools
+  Cloudy, Sunny, Moon, SwitchButton, Fold, Expand, Tools, Message
 } from '@element-plus/icons-vue'
 import iconLocales from '@/shared/components/icons/iconLocales.vue'
 import iconFingerprint from '@/shared/components/icons/iconFingerprint.vue'

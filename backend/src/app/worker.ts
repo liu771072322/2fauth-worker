@@ -19,7 +19,7 @@ export default {
         };
         const migration = migrateDatabase(d1Executor);
         const pathname = new URL(request.url).pathname;
-        if (pathname === '/api/vault' || pathname.startsWith('/api/vault/')) {
+        if (pathname === '/api/vault' || pathname.startsWith('/api/vault/') || pathname.startsWith('/api/mail/')) {
             await migration;
         } else {
             ctx.waitUntil(migration);

@@ -1,7 +1,7 @@
 keep_vars = true
 name = "2fauth-worker"
 main = "backend/src/app/worker.ts" 
-compatibility_date = "2024-04-01"
+compatibility_date = "2026-08-03"
 compatibility_flags = ["nodejs_compat"]
 
 [assets]

@@ -59,6 +59,41 @@ const MIGRATIONS: Migration[] = [
         version: 6,
         name: 'add_vault_membership_expiry',
         sql: `ALTER TABLE vault ADD COLUMN membership_expires_at TEXT;`
+    },
+    {
+        version: 11,
+        name: 'create_mailboxes',
+        sql: [
+            'CREATE TABLE IF NOT EXISTS mailboxes (',
+            'id TEXT PRIMARY KEY NOT NULL, owner_id TEXT NOT NULL,',
+            'address TEXT NOT NULL COLLATE NOCASE, provider TEXT NOT NULL,',
+            'encrypted_config TEXT NOT NULL,',
+            'UNIQUE(owner_id, address));',
+        ].join(' ')
+    },
+    {
+        version: 12,
+        name: 'create_mail_rules',
+        sql: [
+            'CREATE TABLE IF NOT EXISTS mail_rules (',
+            'id TEXT PRIMARY KEY NOT NULL, owner_id TEXT NOT NULL, name TEXT NOT NULL,',
+            'subject_keyword TEXT NOT NULL, sender_address TEXT);',
+        ].join(' ')
+    },
+    {
+        version: 13,
+        name: 'index_mail_rules_by_owner',
+        sql: 'CREATE INDEX IF NOT EXISTS mail_rules_owner_idx ON mail_rules(owner_id);'
+    },
+    {
+        version: 14,
+        name: 'create_mail_bindings',
+        sql: [
+            'CREATE TABLE IF NOT EXISTS mail_bindings (owner_id TEXT NOT NULL,',
+            'vault_id TEXT NOT NULL REFERENCES vault(id) ON DELETE CASCADE,',
+            'mailbox_id TEXT NOT NULL UNIQUE REFERENCES mailboxes(id) ON DELETE CASCADE,',
+            'PRIMARY KEY(owner_id, vault_id));',
+        ].join(' ')
     }
 ];
 

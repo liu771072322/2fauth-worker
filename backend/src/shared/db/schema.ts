@@ -1,5 +1,5 @@
 import { getTableColumns } from 'drizzle-orm';
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, primaryKey } from 'drizzle-orm/sqlite-core';
 
 // 1. 金库项目表 (Vault Items -> mapped to 'vault' table in D1)
 // 注意：唯一索引在 D1 上需手动创建，通过迁移命令运行一次即可。
@@ -24,6 +24,28 @@ export const vault = sqliteTable('vault', {
 
 const { accountPassword: _accountPassword, ...vaultReadColumns } = getTableColumns(vault);
 export { vaultReadColumns };
+
+export const mailboxes = sqliteTable('mailboxes', {
+  id: text('id').primaryKey().notNull(),
+  ownerId: text('owner_id').notNull(),
+  address: text('address').notNull(),
+  provider: text('provider').notNull(),
+  encryptedConfig: text('encrypted_config').notNull(),
+});
+
+export const mailBindings = sqliteTable('mail_bindings', {
+  ownerId: text('owner_id').notNull(),
+  vaultId: text('vault_id').notNull().references(() => vault.id, { onDelete: 'cascade' }),
+  mailboxId: text('mailbox_id').notNull().unique().references(() => mailboxes.id, { onDelete: 'cascade' }),
+}, table => [primaryKey({ columns: [table.ownerId, table.vaultId] })]);
+
+export const mailRules = sqliteTable('mail_rules', {
+  id: text('id').primaryKey().notNull(),
+  ownerId: text('owner_id').notNull(),
+  name: text('name').notNull(),
+  subjectKeyword: text('subject_keyword').notNull(),
+  senderAddress: text('sender_address'),
+});
 
 // 2. 备份提供商表 (Backup Providers)
 export const backupProviders = sqliteTable('backup_providers', {

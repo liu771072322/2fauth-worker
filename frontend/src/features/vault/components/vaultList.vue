@@ -183,6 +183,8 @@
                 </div>
               </div>
               <VaultMembershipExpiry v-if="vaultItem.membershipExpiresAt" :expires-at="vaultItem.membershipExpiresAt" :now="now" />
+              <MailCodeCard v-if="mailboxes" :vault-id="vaultItem.id" :mailboxes="mailboxes"
+                @binding-change="(mailboxId) => updateMailBinding(vaultItem.id, mailboxId)" />
             </el-card>
           </el-col>
         </transition-group>
@@ -319,6 +321,8 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MoreFilled, Edit, Delete, Picture, View, Hide, CopyDocument, Loading, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import MailCodeCard from '@/features/mail/mailCodeCard.vue'
+import { mailService } from '@/features/mail/mailService'
 
 // Stores & Composables
 import { useLayoutStore } from '@/shared/stores/layoutStore'
@@ -334,6 +338,23 @@ import VaultMembershipExpiry from '@/features/vault/components/vaultMembershipEx
 
 const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
+const mailboxes = ref(null)
+
+onMounted(async () => {
+  try {
+    mailboxes.value = (await mailService.settings()).mailboxes
+  } catch {
+    mailboxes.value = null
+  }
+})
+
+function updateMailBinding(vaultId, mailboxId) {
+  mailboxes.value = mailboxes.value.map(mailbox => {
+    if (mailbox.id === mailboxId) return { ...mailbox, vaultId }
+    if (mailbox.vaultId === vaultId) return { ...mailbox, vaultId: null }
+    return mailbox
+  })
+}
 const layoutStore = useLayoutStore()
 const vaultStore = useVaultStore()
 const now = ref(Date.now())
