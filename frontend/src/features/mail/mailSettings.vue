@@ -5,23 +5,30 @@
     <el-card>
       <h3>已连接邮箱</h3>
       <ul v-if="settings.mailboxes.length">
-        <li v-for="mailbox in settings.mailboxes" :key="mailbox.id">{{ mailbox.address }}</li>
+        <li v-for="mailbox in settings.mailboxes" :key="mailbox.id">
+          {{ mailbox.address }}
+          <el-button v-if="['qq', '163'].includes(mailbox.provider)" link type="primary"
+            :disabled="busy" @click="editMailbox(mailbox)">更新授权码</el-button>
+        </li>
       </ul>
       <el-form label-position="top" @submit.prevent="connect">
         <el-form-item label="邮箱服务">
-          <el-select v-model="mailboxForm.provider">
+          <el-select v-model="mailboxForm.provider" :disabled="!!mailboxForm.id">
             <el-option label="QQ 邮箱" value="qq" />
             <el-option label="163 邮箱" value="163" />
           </el-select>
         </el-form-item>
         <el-form-item label="邮箱地址">
-          <el-input v-model.trim="mailboxForm.address" type="email" autocomplete="off" />
+          <el-input v-model.trim="mailboxForm.address" type="email" autocomplete="off" :readonly="!!mailboxForm.id" />
         </el-form-item>
         <el-form-item label="客户端授权码">
           <el-input v-model="mailboxForm.appPassword" type="password" autocomplete="new-password" />
         </el-form-item>
         <el-button native-type="submit" type="primary" :loading="busy"
-          :disabled="!mailboxForm.address || !mailboxForm.appPassword">连接邮箱</el-button>
+          :disabled="!mailboxForm.address || !mailboxForm.appPassword">
+          {{ mailboxForm.id ? '保存授权码' : '连接邮箱' }}
+        </el-button>
+        <el-button v-if="mailboxForm.id" :disabled="busy" @click="resetMailbox">取消编辑</el-button>
       </el-form>
     </el-card>
 
@@ -59,8 +66,16 @@ import { mailService } from './mailService'
 const settings = ref({ mailboxes: [], rules: [] })
 const busy = ref(false)
 const error = ref('')
-const mailboxForm = reactive({ provider: 'qq', address: '', appPassword: '' })
+const mailboxForm = reactive({ id: undefined, provider: 'qq', address: '', appPassword: '' })
 const ruleForm = reactive({})
+
+function editMailbox({ id, provider, address }) {
+  Object.assign(mailboxForm, { id, provider, address, appPassword: '' })
+}
+
+function resetMailbox() {
+  Object.assign(mailboxForm, { id: undefined, provider: 'qq', address: '', appPassword: '' })
+}
 
 function resetRule() {
   Object.assign(ruleForm, { id: undefined, name: '', subjectKeyword: '', senderAddress: '' })
@@ -84,7 +99,7 @@ async function update(action, fallback) {
 onMounted(() => update(() => undefined, '无法加载邮箱设置，请刷新后重试'))
 const connect = () => update(async () => {
   await mailService.connect(mailboxForm)
-  Object.assign(mailboxForm, { address: '', appPassword: '' })
+  resetMailbox()
 }, '连接邮箱失败，请检查邮箱地址、IMAP 设置和授权码')
 const saveRule = () => update(async () => {
   await mailService.saveRule({ ...ruleForm, senderAddress: ruleForm.senderAddress || '' })

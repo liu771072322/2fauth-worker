@@ -90,6 +90,7 @@ export type EnvBindings = {
     OAUTH_DROPBOX_BACKUP_REDIRECT_URI?: string;
     OAUTH_ALLOWED_USERS: string;    // 允许登录的 Email 或 Username 白名单 (必填)
     OAUTH_ALLOW_ALL?: string;       // 是否允许所有用户登录 (仅推荐用于测试演示环境)
+    MAIL_SHARED_GITHUB_IDS?: string; // 两个 GitHub 用户 ID，现有邮箱配置的所有者排在第一位
     JWT_SECRET: string;
     ENCRYPTION_KEY: string;
     LOG_LEVEL?: string;

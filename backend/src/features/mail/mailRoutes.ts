@@ -6,18 +6,24 @@ import { useImapInbox } from './imapMailbox';
 import { waitForMailCode } from './mailCode';
 import { decryptData } from '@/shared/utils/crypto';
 
-type SessionUser = { id?: string | number; provider?: string };
+type SessionUser = { id?: string | number; provider?: string; email?: string };
 const mail = new Hono<{ Bindings: EnvBindings; Variables: { user: SessionUser; repository: MailRepository } }>();
 const emailAddress = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 mail.use('*', authMiddleware);
 mail.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
-    const { provider, id } = c.get('user');
+    const { provider, id, email } = c.get('user');
     if (!provider || typeof id !== 'string' && typeof id !== 'number' || id === '') {
         throw new AppError('invalid_mail_identity', 403);
     }
-    c.set('repository', new MailRepository(c.env.DB, JSON.stringify([provider, String(id)])));
+    const memberIds = (c.env.MAIL_SHARED_GITHUB_IDS ?? '').split(',').map(value => value.trim());
+    const allowedEmails = (c.env.OAUTH_ALLOWED_USERS ?? '').split(',').map(value => value.trim().toLowerCase());
+    const canShare = provider === 'github' && memberIds.length === 2 && memberIds[0] !== memberIds[1]
+        && memberIds.every(value => /^[1-9]\d*$/.test(value)) && memberIds.includes(String(id))
+        && typeof email === 'string' && emailAddress.test(email) && allowedEmails.includes(email.toLowerCase());
+    const owner = canShare ? memberIds[0] : String(id);
+    c.set('repository', new MailRepository(c.env.DB, JSON.stringify([provider, owner])));
     await next();
 });
 
@@ -29,21 +35,27 @@ mail.get('/settings', async (c) => {
 
 mail.post('/mailboxes/imap', async (c) => {
     const input = await c.req.json().catch(() => null);
-    const { provider, address, appPassword } = input ?? {};
+    const { id, provider, address, appPassword } = input ?? {};
     if ((provider !== 'qq' && provider !== '163') || typeof address !== 'string'
         || address.length > 254 || !emailAddress.test(address.trim())
-        || typeof appPassword !== 'string' || !appPassword.trim() || appPassword.length > 256) {
+        || typeof appPassword !== 'string' || !appPassword.trim() || appPassword.length > 256
+        || id !== undefined && (typeof id !== 'string' || !id || id.length > 100)) {
         throw new AppError('invalid_mailbox_settings', 400);
+    }
+    const repository = c.get('repository');
+    if (id !== undefined && !await repository.hasMailbox(id, provider, address)) {
+        throw new AppError('mailbox_unavailable', 404);
     }
     try {
         await useImapInbox(provider, address.trim(), appPassword.trim(), c.req.raw.signal, async () => undefined);
     } catch {
         throw new AppError('mailbox_connection_failed', 422);
     }
-    const mailbox = await c.get('repository').addMailbox(
-        provider, address, { appPassword: appPassword.trim() }, c.env.ENCRYPTION_KEY,
+    const mailbox = await repository.saveMailbox(
+        provider, address, { appPassword: appPassword.trim() }, c.env.ENCRYPTION_KEY, id,
     );
-    return c.json({ success: true, mailbox }, 201);
+    if (!mailbox) throw new AppError('mailbox_unavailable', 404);
+    return c.json({ success: true, mailbox }, id === undefined ? 201 : 200);
 });
 
 mail.post('/bindings/:vaultId/code', async (c) => {
@@ -70,7 +82,9 @@ mail.post('/bindings/:vaultId/code', async (c) => {
             });
         stage = 'binding';
         const current = await repository.mailboxForVault(c.req.param('vaultId'));
-        if (current?.id !== mailbox.id) throw new AppError('mailbox_binding_changed', 409);
+        if (current?.id !== mailbox.id || current.encryptedConfig !== mailbox.encryptedConfig) {
+            throw new AppError('mailbox_binding_changed', 409);
+        }
         return c.json({ success: true, result: result ?? null });
     } catch (error) {
         if (error instanceof AppError) throw error;

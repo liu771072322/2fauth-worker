@@ -8,24 +8,42 @@ const mailboxSummary = {
     provider: mailboxes.provider,
     vaultId: mailBindings.vaultId,
 };
+const savedMailbox = { id: mailboxes.id, address: mailboxes.address, provider: mailboxes.provider };
 
 export class MailRepository {
     constructor(private readonly db: any, private readonly ownerId: string) {}
 
-    async addMailbox(
+    private findMailbox(id: string, provider: string, address: string) {
+        return and(eq(mailboxes.ownerId, this.ownerId), eq(mailboxes.id, id),
+            eq(mailboxes.provider, provider), eq(mailboxes.address, address.trim().toLowerCase()));
+    }
+
+    async hasMailbox(id: string, provider: string, address: string) {
+        const [mailbox] = await this.db.select({ id: mailboxes.id }).from(mailboxes)
+            .where(this.findMailbox(id, provider, address)).limit(1);
+        return Boolean(mailbox);
+    }
+
+    async saveMailbox(
         provider: 'gmail' | 'outlook' | 'qq' | '163' | 'imap',
         address: string,
         authorizedConfig: Record<string, unknown>,
         encryptionKey: string,
+        id?: string,
     ) {
         const encryptedConfig = JSON.stringify(await encryptData(authorizedConfig, encryptionKey));
+        if (id !== undefined) {
+            const [mailbox] = await this.db.update(mailboxes).set({ encryptedConfig })
+                .where(this.findMailbox(id, provider, address)).returning(savedMailbox);
+            return mailbox;
+        }
         const [mailbox] = await this.db.insert(mailboxes).values({
             id: crypto.randomUUID(),
             ownerId: this.ownerId,
             provider,
             address: address.trim().toLowerCase(),
             encryptedConfig,
-        }).returning({ id: mailboxes.id, address: mailboxes.address, provider: mailboxes.provider });
+        }).returning(savedMailbox);
         return mailbox;
     }
 
