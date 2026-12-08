@@ -4,11 +4,8 @@
       <h2 class="text-center mb-20">{{ $t('vault.manual_title') }}</h2>
       <div class="m-auto w-full">
         <el-form :model="newVault" label-position="top" :rules="rules" ref="addFormRef" class="vault-manual-form-wrapper">
-          <el-form-item :label="$t('common.service_name')" prop="service">
-            <el-input v-model="newVault.service" :placeholder="$t('vault.input_service_placeholder')" />
-          </el-form-item>
-          <el-form-item :label="$t('common.account_identifier')" prop="account">
-            <el-input v-model="newVault.account" :placeholder="$t('vault.input_account_placeholder')" />
+          <el-form-item :label="$t('vault.email_address')" prop="account">
+            <el-input v-model.trim="newVault.account" inputmode="email" />
           </el-form-item>
           <el-form-item :label="$t('vault.account_password_optional')" prop="accountPassword">
             <VaultPasswordField v-model="newVault.accountPassword" />
@@ -80,7 +77,7 @@ const vaultStore = useVaultStore()
 const submitting = ref(false)
 const addFormRef = ref(null)
 const emptyVault = () => ({
-  service: '', account: '', accountPassword: '', secret: '', category: '', membershipExpiresAt: '', digits: 6, period: 30, algorithm: 'SHA1'
+  account: '', accountPassword: '', secret: '', category: '', membershipExpiresAt: '', digits: 6, period: 30, algorithm: 'SHA1'
 })
 const newVault = ref(emptyVault())
 
@@ -100,7 +97,6 @@ const validateSecret = (rule, value, callback) => {
 }
 
 const rules = {
-  service: [{ required: true, message: t('vault.require_service'), trigger: 'blur' }],
   account: [{ required: true, message: t('vault.require_account'), trigger: 'blur' }],
   secret: [{ required: true, validator: validateSecret, trigger: 'blur' }]
 }
@@ -117,7 +113,7 @@ const submitAddVault = async () => {
     if (valid) {
       submitting.value = true
       try {
-        const data = await vaultService.createAccount(newVault.value)
+        const data = await vaultService.createAccount({ ...newVault.value, service: '2FA' })
         if (data.success) {
           ElMessage.success(t('vault.add_success'))
           newVault.value = emptyVault()
