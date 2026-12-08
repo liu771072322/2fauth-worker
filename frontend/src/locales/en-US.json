@@ -52,6 +52,8 @@
     "vault": {
         "email_address": "Email address",
         "authenticator_label": "2FA Authenticator",
+        "copy_next_code": "Copy next code",
+        "next_code_copied": "Next code copied",
         "add_account": "Manual Add",
         "scan_qr": "Scan QR Code",
         "service": "Service",

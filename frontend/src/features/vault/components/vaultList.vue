@@ -158,6 +158,12 @@
               <div class="code-display-area" @click.stop="copyCode(vaultItem)">
                 <div class="code-left">
                   <div class="current-code" :data-digits="vaultItem.digits">{{ vaultItem.currentCode || '------' }}</div>
+                  <button v-if="vaultItem.nextCode" type="button" class="next-code" :data-digits="vaultItem.digits"
+                    :aria-label="$t('vault.copy_next_code')" :title="$t('vault.copy_next_code')"
+                    @mousedown.stop
+                    @click.stop="copyToClipboard(vaultItem.nextCode, $t('vault.next_code_copied'))">
+                    {{ vaultItem.nextCode }}
+                  </button>
                 </div>
                 <div class="code-right" v-if="vaultItem.currentCode !== '------'">
                   <el-progress 
@@ -698,5 +704,18 @@ onUnmounted(() => clearInterval(clock))
 .code-display-area {
   margin-top: 0;
   padding-top: 0;
+  gap: 6px;
+}
+
+.code-left {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.next-code {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 </style>

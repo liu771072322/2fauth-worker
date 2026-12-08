@@ -52,6 +52,8 @@
     "vault": {
         "email_address": "邮箱地址",
         "authenticator_label": "2FA验证器",
+        "copy_next_code": "复制下一组验证码",
+        "next_code_copied": "下一组验证码已复制",
         "add_account": "手动添加",
         "scan_qr": "扫码添加",
         "service": "服务商",
