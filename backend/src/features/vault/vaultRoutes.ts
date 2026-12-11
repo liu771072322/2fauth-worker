@@ -141,8 +141,14 @@ vault.get('/:id/note', async (c) => {
     return c.json({ success: true, note });
 });
 
+function requireDeletionConfirmation(confirmation: unknown) {
+    if (confirmation !== '确认删除') throw new AppError('vault_deletion_confirmation_required', 400);
+}
+
 // 删除账户
 vault.delete('/:id', async (c) => {
+    const input = await c.req.json().catch(() => null);
+    requireDeletionConfirmation(input?.confirmation);
     const id = c.req.param('id');
     const service = getService(c);
     await service.deleteAccount(id);
@@ -151,7 +157,8 @@ vault.delete('/:id', async (c) => {
 
 // 批量删除账户
 vault.post('/batch-delete', async (c) => {
-    const { ids } = await c.req.json();
+    const { ids, confirmation } = await c.req.json().catch(() => null) ?? {};
+    requireDeletionConfirmation(confirmation);
     if (!Array.isArray(ids) || ids.length === 0) {
         return c.json({ success: false, error: 'ids must be a non-empty array' }, 400);
     }

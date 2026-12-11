@@ -22,6 +22,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     // --- 批量操作 ---
     const selectedIds = ref([])
     const isBulkDeleting = ref(false)
+    let deletePending = false
 
     // --- 编辑弹窗 ---
     const showEditDialog = ref(false)
@@ -45,26 +46,44 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     const showSecret = ref(false)
     const qrCodeUrl = ref('')
 
-    // --- 批量删除 ---
-    const handleBulkDelete = async () => {
-        if (!selectedIds.value.length) return
+    const confirmDeletion = async (message, remove) => {
+        if (deletePending) return
+        deletePending = true
+        const phrase = '确认删除'
+        const options = { type: 'warning', cancelButtonText: t('common.cancel') }
         try {
-            await ElMessageBox.confirm(
-                t('vault.delete_batch_confirm', { count: selectedIds.value.length }),
-                t('common.delete'),
-                { type: 'warning', confirmButtonText: t('common.delete'), cancelButtonText: t('common.cancel') }
-            )
-            isBulkDeleting.value = true
-            await vaultService.batchDelete(selectedIds.value)
-            ElMessage.success(t('vault.delete_batch_success', { count: selectedIds.value.length }))
-            selectedIds.value = []
-            vaultStore.markDirty()
-            fetchVault()
+            await ElMessageBox.confirm(message, t('common.delete'), {
+                ...options, confirmButtonText: t('vault.delete_continue'),
+            })
+            const { value } = await ElMessageBox.prompt(t('vault.delete_type_phrase', { phrase }), t('common.delete'), {
+                ...options,
+                confirmButtonText: t('common.delete'),
+                closeOnClickModal: false,
+                inputValidator: input => input === phrase || t('vault.delete_phrase_mismatch', { phrase }),
+            })
+            await remove(value)
         } catch (e) {
-            if (e !== 'cancel') console.error(e)
+            if (e !== 'cancel' && e !== 'close') console.error(e)
         } finally {
-            isBulkDeleting.value = false
+            deletePending = false
         }
+    }
+
+    const handleBulkDelete = () => {
+        const ids = [...selectedIds.value]
+        if (!ids.length) return
+        return confirmDeletion(t('vault.delete_batch_confirm', { count: ids.length }), async confirmation => {
+            isBulkDeleting.value = true
+            try {
+                await vaultService.batchDelete(ids, confirmation)
+                ElMessage.success(t('vault.delete_batch_success', { count: ids.length }))
+                selectedIds.value = selectedIds.value.filter(id => !ids.includes(id))
+                vaultStore.markDirty()
+                fetchVault()
+            } finally {
+                isBulkDeleting.value = false
+            }
+        })
     }
 
     const toggleSelection = (id) => {
@@ -191,20 +210,15 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     }
 
     // --- 删除单个账号 ---
-    const deleteVault = async (vaultItem) => {
-        try {
-            await ElMessageBox.confirm(t('vault.delete_confirm', { service: vaultItem.service }), t('common.delete'), {
-                type: 'warning',
-                confirmButtonText: t('common.delete'),
-                cancelButtonText: t('common.cancel')
-            })
-            await vaultService.deleteAccount(vaultItem.id)
+    const deleteVault = (vaultItem) => {
+        const account = vaultItem.account?.split(':').pop() || vaultItem.service
+        return confirmDeletion(t('vault.delete_confirm', { service: account }), async confirmation => {
+            await vaultService.deleteAccount(vaultItem.id, confirmation)
+            selectedIds.value = selectedIds.value.filter(id => id !== vaultItem.id)
             ElMessage.success(t('vault.delete_success'))
             vaultStore.markDirty()
             fetchVault()
-        } catch (e) {
-            if (e !== 'cancel') console.error(e)
-        }
+        })
     }
 
     // --- 二维码导出 ---

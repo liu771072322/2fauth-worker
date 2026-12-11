@@ -103,12 +103,16 @@ export const vaultService = {
     /**
      * 删除单个账号
      * @param {string} id
+     * @param {string} confirmation
      * @returns {Promise<{success: boolean}>}
      * @throws {vaultError}
      */
-    async deleteAccount(id) {
+    async deleteAccount(id, confirmation) {
         try {
-            return await request(`/api/vault/${id}`, { method: 'DELETE' })
+            return await request(`/api/vault/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+                body: JSON.stringify({ confirmation }),
+            })
         } catch (e) {
             throw new vaultError('Failed to delete account', 'ACCOUNT_DELETE_FAILED', e)
         }
@@ -117,14 +121,15 @@ export const vaultService = {
     /**
      * 批量删除账号
      * @param {string[]} ids
+     * @param {string} confirmation
      * @returns {Promise<{success: boolean, deleted: number}>}
      * @throws {vaultError}
      */
-    async batchDelete(ids) {
+    async batchDelete(ids, confirmation) {
         try {
             return await request('/api/vault/batch-delete', {
                 method: 'POST',
-                body: JSON.stringify({ ids })
+                body: JSON.stringify({ ids, confirmation })
             })
         } catch (e) {
             throw new vaultError('Failed to batch delete accounts', 'ACCOUNTS_BATCH_DELETE_FAILED', e)

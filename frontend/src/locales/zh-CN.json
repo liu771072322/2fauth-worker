@@ -73,6 +73,9 @@
         "secret": "密钥",
         "category": "分类",
         "delete_confirm": "确定要删除 {service} 吗？",
+        "delete_continue": "继续",
+        "delete_type_phrase": "请输入「{phrase}」后再点击删除。",
+        "delete_phrase_mismatch": "请输入完整的「{phrase}」。",
         "delete_success": "账号已删除",
         "delete_batch_confirm": "确定要删除选中的 {count} 个账号吗？",
         "delete_batch_success": "已成功删除 {count} 个账号",
@@ -617,6 +620,7 @@
         "no_qr_found": "未能从图片中识别出有效的二维码"
     },
     "api_errors": {
+        "vault_deletion_confirmation_required": "请先输入「确认删除」再重试",
         "invalid_vault_note": "备注最多 500 字",
         "vault_note_unavailable": "无法读取备注",
         "invalid_vault_category": "请输入 1–30 个字符的有效分类名称，或重新选择已有分类",

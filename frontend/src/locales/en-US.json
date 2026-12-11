@@ -73,6 +73,9 @@
         "secret": "Secret",
         "category": "Category",
         "delete_confirm": "Are you sure you want to delete {service}?",
+        "delete_continue": "Continue",
+        "delete_type_phrase": "Type “{phrase}” and then select Delete.",
+        "delete_phrase_mismatch": "Enter the exact phrase “{phrase}”.",
         "delete_success": "Account deleted",
         "delete_batch_confirm": "Are you sure you want to delete {count} selected account(s)?",
         "delete_batch_success": "Successfully deleted {count} account(s)",
@@ -617,6 +620,7 @@
         "no_qr_found": "No valid QR code was detected in the image."
     },
     "api_errors": {
+        "vault_deletion_confirmation_required": "Enter “确认删除” before trying again",
         "invalid_vault_note": "The note must be 500 characters or fewer",
         "vault_note_unavailable": "Unable to load note",
         "invalid_vault_category": "Enter a valid category name of 1–30 characters or select an existing category",
