@@ -1,6 +1,9 @@
 <template>
   <div class="mail-code-card" @click.stop @mousedown.stop @touchstart.stop>
-    <h4 class="mail-code-label">邮箱验证码</h4>
+    <h4 class="mail-code-label">
+      邮箱验证码
+      <MailProviderBadge v-if="boundMailbox" :provider="boundMailbox.provider" />
+    </h4>
     <template v-if="result">
       <button class="mail-code" type="button" aria-label="复制邮件验证码" @click="copyCode">{{ result.code }}</button>
       <div class="mail-receive-time">获取时间 {{ receiveTime }}</div>
@@ -14,9 +17,17 @@
     <p v-else-if="status" class="mail-status" role="status">{{ status }}</p>
     <el-dialog v-model="bindingOpen" append-to-body title="绑定收件邮箱" width="min(440px, 90vw)">
       <el-select v-model="selectedId" placeholder="请选择收件邮箱" style="width: 100%">
-        <el-option v-for="mailbox in choices" :key="mailbox.id" :label="mailbox.address" :value="mailbox.id" />
+        <el-option-group v-for="group in mailboxGroups" :key="group.provider" :label="group.label">
+          <el-option v-for="mailbox in group.mailboxes" :key="mailbox.id" :label="mailbox.address" :value="mailbox.id"
+            :disabled="Boolean(mailbox.vaultId && mailbox.vaultId !== vaultId)">
+            {{ mailbox.address }}
+            <small v-if="mailbox.vaultId && mailbox.vaultId !== vaultId">
+              已绑定{{ mailbox.boundAccount ? `至 ${mailbox.boundAccount}` : '其他卡片' }}
+            </small>
+          </el-option>
+        </el-option-group>
       </el-select>
-      <p v-if="!choices.length">请先在「邮箱设置」连接可用邮箱。</p>
+      <p v-if="!hasAvailableMailbox">请先在「邮箱设置」连接可用邮箱。</p>
       <p v-if="bindingError" role="alert">{{ bindingError }}</p>
       <template #footer>
         <el-button v-if="boundMailbox" :loading="saving" @click="save(null)">解除绑定</el-button>
@@ -30,11 +41,14 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { mailService } from './mailService'
+import MailProviderBadge from './mailProviderBadge.vue'
+import { groupMailboxes } from './mailProviders'
 
 const props = defineProps({ vaultId: { type: String, required: true }, mailboxes: { type: Array, required: true } })
 const emit = defineEmits(['binding-change'])
 const boundMailbox = computed(() => props.mailboxes.find(mailbox => mailbox.vaultId === props.vaultId))
-const choices = computed(() => props.mailboxes.filter(mailbox => !mailbox.vaultId || mailbox.vaultId === props.vaultId))
+const mailboxGroups = computed(() => groupMailboxes(props.mailboxes))
+const hasAvailableMailbox = computed(() => props.mailboxes.some(mailbox => !mailbox.vaultId || mailbox.vaultId === props.vaultId))
 const bindingOpen = ref(false)
 const selectedId = ref('')
 const bindingError = ref('')
@@ -128,7 +142,7 @@ async function copyCode() {
 
 <style scoped>
 .mail-code-card { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--el-border-color-lighter); }
-.mail-code-label { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.mail-code-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .mail-code {
   display: block;
   padding: 0;

@@ -38,6 +38,7 @@ export function useVaultList(afterLoadRef = null) {
         return stats.map(s => ({
             category: s.category || '',
             count: s.count,
+            automatic: s.automatic,
             // 逻辑层映射：区分空分类与全部
             id: s.category === '' ? '____UNCATEGORIZED____' : s.category
         }))
@@ -77,6 +78,7 @@ export function useVaultList(afterLoadRef = null) {
         staleTime: 60 * 1000,
         refetchOnMount: 'always',
         refetchOnWindowFocus: 'always',
+        refetchInterval: 30_000,
         placeholderData: keepPreviousData,
     })
 

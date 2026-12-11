@@ -190,7 +190,7 @@
               </div>
               <VaultMembershipExpiry v-if="vaultItem.membershipExpiresAt" :expires-at="vaultItem.membershipExpiresAt" :now="now" />
               <MailCodeCard v-if="mailboxes" :vault-id="vaultItem.id" :mailboxes="mailboxes"
-                @binding-change="(mailboxId) => updateMailBinding(vaultItem.id, mailboxId)" />
+                @binding-change="(mailboxId) => updateMailBinding(vaultItem, mailboxId)" />
             </el-card>
           </el-col>
         </transition-group>
@@ -262,6 +262,10 @@
         </el-form-item>
         <el-form-item :label="$t('vault.membership_expiry_optional')">
           <el-input v-model="editVaultData.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
+        </el-form-item>
+        <el-form-item :label="$t('vault.note_optional')">
+          <el-input v-model="editVaultData.note" type="textarea" :rows="2" maxlength="500"
+            :disabled="editVaultData.originalNote === undefined" />
         </el-form-item>
         <el-form-item :label="$t('common.category_optional')">
           <VaultCategoryPicker v-model="editVaultData.categories" :options="categoryOptions" placement="top-start" />
@@ -343,27 +347,37 @@ const emit = defineEmits(['switch-tab'])
 const { t } = useI18n()
 const mailboxes = ref(null)
 
-onMounted(async () => {
+async function loadMailboxes() {
   try {
     mailboxes.value = (await mailService.settings()).mailboxes
   } catch {
-    mailboxes.value = null
+    // A refresh failure should keep the last successful bindings visible.
   }
+}
+onMounted(() => {
+  loadMailboxes()
+  window.addEventListener('focus', loadMailboxes)
 })
+onUnmounted(() => window.removeEventListener('focus', loadMailboxes))
 
-function updateMailBinding(vaultId, mailboxId) {
+function updateMailBinding(item, mailboxId) {
   mailboxes.value = mailboxes.value.map(mailbox => {
-    if (mailbox.id === mailboxId) return { ...mailbox, vaultId }
-    if (mailbox.vaultId === vaultId) return { ...mailbox, vaultId: null }
+    if (mailbox.id === mailboxId) return { ...mailbox, vaultId: item.id, boundAccount: item.account }
+    if (mailbox.vaultId === item.id) return { ...mailbox, vaultId: null, boundAccount: null }
     return mailbox
   })
+  fetchVault()
 }
 const layoutStore = useLayoutStore()
 const vaultStore = useVaultStore()
 const now = ref(Date.now())
 let clock
 const getAccountLabel = (account) => account?.split(':').pop() || ''
-const cardCategories = (item) => item.categories ?? (item.category ? [item.category] : [])
+function cardCategories(item) {
+  const labels = item.categories ?? (item.category ? [item.category] : [])
+  const expiry = item.membershipExpiresAt && Date.parse(item.membershipExpiresAt.replace(' ', 'T') + ':00+08:00')
+  return [expiry > now.value ? '已充值' : '未充值', ...labels.filter(label => label !== '已充值' && label !== '未充值')]
+}
 
 // --- 基础数据逻辑 ---
 const afterLoadRef = ref(null)

@@ -50,6 +50,9 @@
           <el-form-item :label="$t('vault.membership_expiry_optional')" prop="membershipExpiresAt">
             <el-input v-model="newVault.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
           </el-form-item>
+          <el-form-item :label="$t('vault.note_optional')" prop="note">
+            <el-input v-model="newVault.note" type="textarea" :rows="2" maxlength="500" />
+          </el-form-item>
           <el-form-item class="mt-30">
             <el-button type="primary" :loading="submitting" @click="submitAddVault" class="vault-manual-submit-btn" size="large">{{ $t('vault.confirm_add_btn') }}</el-button>
           </el-form-item>
@@ -79,13 +82,13 @@ const submitting = ref(false)
 const addFormRef = ref(null)
 const categories = ref([])
 const emptyVault = () => ({
-  account: '', accountPassword: '', secret: '', categories: [], membershipExpiresAt: '', digits: 6, period: 30, algorithm: 'SHA1'
+  account: '', accountPassword: '', secret: '', categories: [], membershipExpiresAt: '', note: '', digits: 6, period: 30, algorithm: 'SHA1'
 })
 const newVault = ref(emptyVault())
 
 onMounted(async () => {
   try {
-    categories.value = (await vaultService.listCategories()).categories.map(item => item.category)
+    categories.value = (await vaultService.listCategories()).categories.filter(item => !item.automatic).map(item => item.category)
   } catch {
     // The request utility shows API errors.
   }

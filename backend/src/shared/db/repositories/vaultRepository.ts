@@ -1,18 +1,25 @@
 import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { vault, vaultCategories, vaultReadColumns, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
-import { vaultCategoryArray } from '@/shared/db/vaultCategories';
+import { automaticCategoryNames, boundMailProvider, isAutomaticCategory, paidMembership, vaultCategoryArray } from '@/shared/db/vaultCategories';
 
-type VaultRecord = Omit<VaultItem, 'accountPassword'>;
+type VaultRecord = Omit<VaultItem, 'accountPassword' | 'encryptedNote'>;
 
 const categoryMatches = (name: string) =>
     sql`EXISTS (SELECT 1 FROM json_each(${vaultCategoryArray}) WHERE value = ${name})`;
 
-function vaultFilters(search: string, category: string) {
+function vaultFilters(search: string, category: string, mailboxOwner: string | null) {
     const term = `%${search}%`;
+    const filters = {
+        '____UNCATEGORIZED____': sql`json_array_length(${vaultCategoryArray}) = 0`,
+        'QQ 邮箱': sql`${boundMailProvider(mailboxOwner)} = 'qq'`,
+        '163 邮箱': sql`${boundMailProvider(mailboxOwner)} = '163'`,
+        '已充值': paidMembership,
+        '未充值': sql`NOT (${paidMembership})`,
+    } as const;
     return and(
         search ? or(like(vault.service, term), like(vault.account, term),
             sql`EXISTS (SELECT 1 FROM json_each(${vaultCategoryArray}) WHERE value LIKE ${term})`) : undefined,
-        category === '____UNCATEGORIZED____' ? sql`json_array_length(${vaultCategoryArray}) = 0`
+        Object.hasOwn(filters, category) ? filters[category as keyof typeof filters]
             : category ? categoryMatches(category) : undefined
     );
 }
@@ -25,16 +32,16 @@ const encodeCategoryQuery = (query: ReturnType<typeof sql>) => sql`(
 export class VaultRepository {
     private db: any;
 
-    constructor(dbClient: any) {
+    constructor(dbClient: any, private readonly mailboxOwner: string | null = null) {
         this.db = dbClient;
     }
 
     /**
      * 获取所有的 vault items (2FA accounts)
      */
-    async findAll(): Promise<VaultRecord[]> {
+    async findAll(): Promise<(VaultRecord & Pick<VaultItem, 'encryptedNote'>)[]> {
         return await this.db
-            .select(vaultReadColumns)
+            .select({ ...vaultReadColumns, encryptedNote: vault.encryptedNote })
             .from(vault)
             .orderBy(desc(vault.createdAt));
     }
@@ -52,11 +59,13 @@ export class VaultRepository {
     /**
      * 分页查询
      */
-    async findPaginated(page: number, limit: number, search: string = '', category: string = ''): Promise<(VaultRecord & { hasAccountPassword: boolean })[]> {
+    async findPaginated(page: number, limit: number, search: string = '', category: string = ''):
+        Promise<(VaultRecord & { hasAccountPassword: boolean; mailboxProvider: string | null })[]> {
         return await this.db.select({
             ...vaultReadColumns,
             hasAccountPassword: sql<boolean>`${vault.accountPassword} IS NOT NULL`.mapWith(Boolean),
-        }).from(vault).where(vaultFilters(search, category))
+            mailboxProvider: boundMailProvider(this.mailboxOwner),
+        }).from(vault).where(vaultFilters(search, category, this.mailboxOwner))
             .limit(limit)
             .offset((page - 1) * limit)
             .orderBy(desc(vault.sortOrder), desc(vault.createdAt));
@@ -65,8 +74,8 @@ export class VaultRepository {
     /**
      * 获取分类统计
      */
-    async getCategoryStats(): Promise<{ category: string, count: number }[]> {
-        return await this.db.all(sql`
+    async getCategoryStats(): Promise<{ category: string, count: number, automatic?: boolean }[]> {
+        const manual: { category: string, count: number }[] = await this.db.all(sql`
             SELECT category, sum(count) AS count FROM (
                 SELECT coalesce(labels.value, '') AS category, count(*) AS count
                 FROM ${vault} LEFT JOIN json_each(${vaultCategoryArray}) AS labels ON true
@@ -76,6 +85,17 @@ export class VaultRepository {
                 UNION ALL SELECT '', 0
             ) GROUP BY category ORDER BY category COLLATE NOCASE
         `);
+        const [automatic] = await this.db.select({
+            qq: sql<number>`count(CASE WHEN ${boundMailProvider(this.mailboxOwner)} = 'qq' THEN 1 END)`,
+            netease: sql<number>`count(CASE WHEN ${boundMailProvider(this.mailboxOwner)} = '163' THEN 1 END)`,
+            paid: sql<number>`count(CASE WHEN ${paidMembership} THEN 1 END)`,
+            unpaid: sql<number>`count(CASE WHEN NOT (${paidMembership}) THEN 1 END)`,
+        }).from(vault);
+        const counts = [automatic.qq, automatic.netease, automatic.paid, automatic.unpaid];
+        return [
+            ...automaticCategoryNames.map((category, index) => ({ category, count: counts[index], automatic: true })),
+            ...manual.filter(item => !isAutomaticCategory(item.category)),
+        ];
     }
 
     async createCategory(name: string) {
@@ -124,7 +144,7 @@ export class VaultRepository {
     async count(search: string, category: string = ''): Promise<number> {
         const result = await this.db
             .select({ count: sql<number>`count(*)` })
-            .from(vault).where(vaultFilters(search, category));
+            .from(vault).where(vaultFilters(search, category, this.mailboxOwner));
         return result[0]?.count || 0;
     }
 
@@ -148,6 +168,12 @@ export class VaultRepository {
             .where(eq(vault.id, id))
             .limit(1);
         return result[0];
+    }
+
+    async findAccountNote(id: string): Promise<{ encryptedNote: string | null } | undefined> {
+        const [row] = await this.db.select({ encryptedNote: vault.encryptedNote })
+            .from(vault).where(eq(vault.id, id)).limit(1);
+        return row;
     }
 
     /**

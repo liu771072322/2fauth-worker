@@ -14,7 +14,7 @@
 
 <script setup>
 import { h, ref, defineAsyncComponent } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElInput, ElMessage, ElMessageBox } from 'element-plus'
 import { parseOtpUri } from '@/shared/utils/totp'
 import { useVaultStore } from '@/features/vault/store/vaultStore'
 import { vaultService } from '@/features/vault/service/vaultService'
@@ -36,8 +36,9 @@ const handleScanSuccess = async (uri) => {
     }
 
     const categories = ref([])
+    const note = ref('')
     const options = await vaultService.listCategories()
-      .then(result => result.categories.map(item => item.category), () => [])
+      .then(result => result.categories.filter(item => !item.automatic).map(item => item.category), () => [])
 
     await ElMessageBox.confirm(
       () => h('div', { class: 'confirmation-box' }, [
@@ -63,6 +64,16 @@ const handleScanSuccess = async (uri) => {
           modelValue: categories.value,
           'onUpdate:modelValue': value => { categories.value = value },
         }),
+        h(ElInput, {
+          type: 'textarea',
+          modelValue: note.value,
+          'onUpdate:modelValue': value => { note.value = value },
+          placeholder: t('vault.note_optional'),
+          ariaLabel: t('vault.note_optional'),
+          maxlength: 500,
+          rows: 2,
+          style: 'margin-top: 10px',
+        }),
       ]),
       t('vault.confirm_add_title'),
       {
@@ -73,7 +84,7 @@ const handleScanSuccess = async (uri) => {
       }
     )
 
-    const addData = await vaultService.addFromUri(uri, 'Scan', categories.value)
+    const addData = await vaultService.addFromUri(uri, 'Scan', categories.value, note.value)
 
     if (addData.success) {
       ElMessage.success(t('vault.add_success'))

@@ -7,6 +7,7 @@ const mailboxSummary = {
     address: mailboxes.address,
     provider: mailboxes.provider,
     vaultId: mailBindings.vaultId,
+    boundAccount: vault.account,
 };
 const savedMailbox = { id: mailboxes.id, address: mailboxes.address, provider: mailboxes.provider };
 
@@ -50,6 +51,7 @@ export class MailRepository {
     listMailboxes() {
         return this.db.select(mailboxSummary).from(mailboxes)
             .leftJoin(mailBindings, and(eq(mailboxes.id, mailBindings.mailboxId), eq(mailboxes.ownerId, mailBindings.ownerId)))
+            .leftJoin(vault, eq(vault.id, mailBindings.vaultId))
             .where(eq(mailboxes.ownerId, this.ownerId))
             .orderBy(mailboxes.address);
     }

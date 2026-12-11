@@ -5,22 +5,22 @@ import { rateLimit } from '@/shared/middleware/rateLimitMiddleware';
 import { VaultService } from '@/features/vault/vaultService';
 import { VaultRepository } from '@/shared/db/repositories/vaultRepository';
 import { sanitizeInput } from '@/shared/utils/common';
+import { getMailboxOwner } from '@/features/mail/mailOwner';
+import { isAutomaticCategory } from '@/shared/db/vaultCategories';
 // No createDb required here as DB is instantiated at the root (worker.ts/server.ts) and passed via c.env
 
 const vault = new Hono<{ Bindings: EnvBindings, Variables: { user: any } }>();
 
 // 在路由中使用单例/工厂
-const getService = (c: any) => {
-    // 假设你还需要 createDb 这样封装 D1
-    const repo = new VaultRepository(c.env.DB);
-    return new VaultService(c.env, repo);
-};
+const getRepository = (c: any) => new VaultRepository(c.env.DB, getMailboxOwner(c.env, c.get('user')));
+const getService = (c: any) => new VaultService(c.env, getRepository(c));
 
 vault.use('/*', authMiddleware);
 
 function categoryName(input: unknown) {
     const name = sanitizeInput(input, 30);
     if (typeof input !== 'string' || input.trim() !== name || !name
+        || isAutomaticCategory(name)
         || ['____uncategorized____', '全部', '未分类', 'all', 'uncategorized'].includes(name.toLowerCase())) {
         throw new AppError('invalid_vault_category', 400);
     }
@@ -29,14 +29,14 @@ function categoryName(input: unknown) {
 
 vault.get('/categories', async (c) => {
     c.header('Cache-Control', 'private, no-store');
-    const categories = await new VaultRepository(c.env.DB).getCategoryStats();
+    const categories = await getRepository(c).getCategoryStats();
     return c.json({ success: true, categories: categories.filter(item => item.category) });
 });
 
 vault.post('/categories', async (c) => {
     const input = await c.req.json();
     const name = categoryName(input?.name);
-    const repository = new VaultRepository(c.env.DB);
+    const repository = getRepository(c);
     if ((await repository.getCategoryStats()).some(item => item.category === name)) {
         throw new AppError('vault_category_exists', 409);
     }
@@ -48,7 +48,7 @@ vault.patch('/categories', async (c) => {
     const input = await c.req.json();
     const name = categoryName(input?.name);
     const replacement = input?.replacement === null ? null : categoryName(input?.replacement);
-    const repository = new VaultRepository(c.env.DB);
+    const repository = getRepository(c);
     const categories = await repository.getCategoryStats();
     if (replacement === name) return c.json({ success: true });
     if (replacement !== null && categories.some(item => item.category === replacement)) {
@@ -67,7 +67,7 @@ vault.post('/categories/assign', async (c) => {
         throw new AppError('invalid_vault_category', 400);
     }
     const names = [...new Set<string>(categories.map(categoryName))];
-    const repository = new VaultRepository(c.env.DB);
+    const repository = getRepository(c);
     const available = new Set((await repository.getCategoryStats()).map(item => item.category));
     if (names.some(name => !available.has(name))) throw new AppError('invalid_vault_category', 400);
     await repository.addCategories(ids, names);
@@ -135,6 +135,12 @@ vault.post('/:id/password', async (c) => {
     return c.json({ success: true, accountPassword });
 });
 
+vault.get('/:id/note', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    const note = await getService(c).getAccountNote(c.req.param('id'));
+    return c.json({ success: true, note });
+});
+
 // 删除账户
 vault.delete('/:id', async (c) => {
     const id = c.req.param('id');
@@ -185,7 +191,7 @@ vault.post('/import', rateLimit({
 // 从 otpauth:// URI 添加账户 (扫码流程使用)
 vault.post('/add-from-uri', async (c) => {
     const user = c.get('user');
-    const { uri, category, categories } = await c.req.json();
+    const { uri, category, categories, note } = await c.req.json();
 
     if (!uri || typeof uri !== 'string') {
         return c.json({ success: false, error: 'URI is required' }, 400);
@@ -227,6 +233,7 @@ vault.post('/add-from-uri', async (c) => {
         period: parsed.period,
         category: category || '手机扫码',
         categories,
+        note,
     });
 
     return c.json({ success: true, item });

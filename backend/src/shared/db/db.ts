@@ -3,6 +3,7 @@ import * as schema from '@/shared/db/schema';
 import { encryptData, decryptData } from '@/shared/utils/crypto';
 import { sanitizeInput } from '@/shared/utils/common';
 import { encodeVaultCategories } from './vaultCategories';
+import { AppError } from '@/app/config';
 
 // removed createDb function as DB is now instantiated at the root
 // 加密并序列化字段
@@ -20,6 +21,12 @@ export async function decryptField(encryptedStr: string, key: string) {
         console.error('Decryption failed', e);
         return null;
     }
+}
+
+export async function encryptVaultNote(note: unknown, key: string) {
+    if (note === null || note === undefined || note === '') return null;
+    if (typeof note !== 'string' || note.length > 500) throw new AppError('invalid_vault_note', 400);
+    return note.trim() ? encryptField(note, key) : null;
 }
 
 /**
@@ -49,6 +56,7 @@ export async function batchInsertVaultItems(
             service: sanitizeInput(item.service, 50),
             account: sanitizeInput(item.account, 100),
             category: encodeVaultCategories(item.categories, item.category),
+            encryptedNote: await encryptVaultNote(item.note, key),
             secret: secretEncrypted,          // Drizzle schema 字段名
             algorithm: item.algorithm || 'SHA1',
             digits: item.digits || 6,

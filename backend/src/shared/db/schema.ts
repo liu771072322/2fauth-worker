@@ -20,9 +20,10 @@ export const vault = sqliteTable('vault', {
   sortOrder: integer('sort_order').default(0),
   accountPassword: text('account_password'),
   membershipExpiresAt: text('membership_expires_at'),
+  encryptedNote: text('encrypted_note'),
 });
 
-const { accountPassword: _accountPassword, ...vaultReadColumns } = getTableColumns(vault);
+const { accountPassword: _accountPassword, encryptedNote: _encryptedNote, ...vaultReadColumns } = getTableColumns(vault);
 export { vaultReadColumns };
 
 export const vaultCategories = sqliteTable('vault_categories', {

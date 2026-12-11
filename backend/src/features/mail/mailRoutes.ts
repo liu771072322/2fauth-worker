@@ -6,24 +6,18 @@ import { useImapInbox } from './imapMailbox';
 import { waitForMailCode } from './mailCode';
 import { decryptData } from '@/shared/utils/crypto';
 
-type SessionUser = { id?: string | number; provider?: string; email?: string };
-const mail = new Hono<{ Bindings: EnvBindings; Variables: { user: SessionUser; repository: MailRepository } }>();
-const emailAddress = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+import { emailAddress, getMailboxOwner, type MailSessionUser } from './mailOwner';
+
+const mail = new Hono<{ Bindings: EnvBindings; Variables: { user: MailSessionUser; repository: MailRepository } }>();
 
 mail.use('*', authMiddleware);
 mail.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
-    const { provider, id, email } = c.get('user');
-    if (!provider || typeof id !== 'string' && typeof id !== 'number' || id === '') {
+    const owner = getMailboxOwner(c.env, c.get('user'));
+    if (!owner) {
         throw new AppError('invalid_mail_identity', 403);
     }
-    const memberIds = (c.env.MAIL_SHARED_GITHUB_IDS ?? '').split(',').map(value => value.trim());
-    const allowedEmails = (c.env.OAUTH_ALLOWED_USERS ?? '').split(',').map(value => value.trim().toLowerCase());
-    const canShare = provider === 'github' && memberIds.length === 2 && memberIds[0] !== memberIds[1]
-        && memberIds.every(value => /^[1-9]\d*$/.test(value)) && memberIds.includes(String(id))
-        && typeof email === 'string' && emailAddress.test(email) && allowedEmails.includes(email.toLowerCase());
-    const owner = canShare ? memberIds[0] : String(id);
-    c.set('repository', new MailRepository(c.env.DB, JSON.stringify([provider, owner])));
+    c.set('repository', new MailRepository(c.env.DB, owner));
     await next();
 });
 

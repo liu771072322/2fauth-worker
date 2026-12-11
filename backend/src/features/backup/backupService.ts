@@ -54,7 +54,7 @@ export class BackupService {
 
     private async generateEncryptedPayload(key: string, backupPassword: string): Promise<string> {
         const { membershipExpiresAt: _membershipExpiresAt, ...backupReadColumns } = vaultReadColumns;
-        const vaultResults = await this.db.select(backupReadColumns).from(vaultTable).all();
+        const vaultResults = await this.db.select({ ...backupReadColumns, encryptedNote: vaultTable.encryptedNote }).from(vaultTable).all();
         const accounts = (await Promise.all(vaultResults.map(async (row: any) => {
             const secret = await decryptField(row.secret, key);
             if (!secret) return null;
@@ -62,6 +62,7 @@ export class BackupService {
                 service: row.service,
                 account: row.account,
                 ...vaultCategoryFields(row.category),
+                ...(row.encryptedNote && { note: await decryptField(row.encryptedNote, key) }),
                 secret: secret,
                 digits: row.digits,
                 period: row.period

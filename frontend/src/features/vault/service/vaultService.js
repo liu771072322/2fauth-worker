@@ -80,6 +80,8 @@ export const vaultService = {
         return await request(`/api/vault/${encodeURIComponent(id)}/password`, { method: 'POST', cache: 'no-store' })
     },
 
+    getAccountNote: (id) => request(`/api/vault/${encodeURIComponent(id)}/note`, { cache: 'no-store' }),
+
     /**
      * 更新账号信息
      * @param {string} id
@@ -151,11 +153,11 @@ export const vaultService = {
      * @returns {Promise<{success: boolean, id: string}>}
      * @throws {vaultError}
      */
-    async addFromUri(uri, category = '扫码添加', categories) {
+    async addFromUri(uri, category = '扫码添加', categories, note) {
         try {
             return await request('/api/vault/add-from-uri', {
                 method: 'POST',
-                body: JSON.stringify({ uri, category, categories })
+                body: JSON.stringify({ uri, category, categories, note })
             })
         } catch (e) {
             throw new vaultError('Failed to add account from URI', 'ACCOUNT_ADD_URI_FAILED', e)

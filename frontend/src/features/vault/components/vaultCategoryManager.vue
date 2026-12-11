@@ -9,7 +9,8 @@
     <ul v-else class="category-rows">
       <li v-for="item in categories" :key="item.category" class="category-row">
         <span>{{ item.category }} <small>({{ item.count }})</small></span>
-        <div>
+        <small v-if="item.automatic">{{ $t('vault.automatic_category') }}</small>
+        <div v-else>
           <el-button link type="primary" :disabled="busy" @click="rename(item)">{{ $t('vault.rename_category') }}</el-button>
           <el-button link type="danger" :disabled="busy" @click="remove(item)">{{ $t('common.delete') }}</el-button>
         </div>

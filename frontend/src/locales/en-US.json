@@ -51,6 +51,9 @@
     },
     "vault": {
         "manage_categories": "Manage categories",
+        "automatic_category": "Automatic",
+        "note_optional": "Note (optional)",
+        "confirm_note_change": "Save the changes to this note?",
         "category_name": "Category name",
         "create_category": "New category",
         "rename_category": "Rename",
@@ -614,6 +617,8 @@
         "no_qr_found": "No valid QR code was detected in the image."
     },
     "api_errors": {
+        "invalid_vault_note": "The note must be 500 characters or fewer",
+        "vault_note_unavailable": "Unable to load note",
         "invalid_vault_category": "Enter a valid category name of 1–30 characters or select an existing category",
         "vault_category_exists": "This category name already exists",
         "offline": "Offline mode: action not allowed.",

@@ -104,6 +104,11 @@ const MIGRATIONS: Migration[] = [
         version: 16,
         name: 'register_existing_vault_categories',
         sql: "INSERT OR IGNORE INTO vault_categories (name) SELECT DISTINCT category FROM vault WHERE coalesce(category, '') <> '' AND substr(category, 1, 1) <> char(31);"
+    },
+    {
+        version: 17,
+        name: 'add_vault_encrypted_note',
+        sql: 'ALTER TABLE vault ADD COLUMN encrypted_note TEXT;'
     }
 ];
 

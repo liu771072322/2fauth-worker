@@ -51,6 +51,9 @@
     },
     "vault": {
         "manage_categories": "管理分类",
+        "automatic_category": "自动分类",
+        "note_optional": "备注（可选）",
+        "confirm_note_change": "确认修改备注？",
         "category_name": "分类名称",
         "create_category": "新建分类",
         "rename_category": "重命名",
@@ -614,6 +617,8 @@
         "no_qr_found": "未能从图片中识别出有效的二维码"
     },
     "api_errors": {
+        "invalid_vault_note": "备注最多 500 字",
+        "vault_note_unavailable": "无法读取备注",
         "invalid_vault_category": "请输入 1–30 个字符的有效分类名称，或重新选择已有分类",
         "vault_category_exists": "此分类名称已存在",
         "offline": "当前处于离线模式，无法进行此操作",

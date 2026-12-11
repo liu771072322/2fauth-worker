@@ -4,13 +4,20 @@
     <p v-if="error" role="alert">{{ error }}</p>
     <el-card>
       <h3>已连接邮箱</h3>
-      <ul v-if="settings.mailboxes.length">
-        <li v-for="mailbox in settings.mailboxes" :key="mailbox.id">
-          {{ mailbox.address }}
-          <el-button v-if="['qq', '163'].includes(mailbox.provider)" link type="primary"
-            :disabled="busy" @click="editMailbox(mailbox)">更新授权码</el-button>
-        </li>
-      </ul>
+      <section v-for="group in mailboxGroups" :key="group.provider" class="mailbox-group" :aria-label="group.label">
+        <MailProviderBadge v-if="mailProviders[group.provider]" :provider="group.provider" />
+        <strong v-else>{{ group.label }}</strong>
+        <ul>
+          <li v-for="mailbox in group.mailboxes" :key="mailbox.id" class="mailbox-row">
+            <div>
+              {{ mailbox.address }}
+              <small v-if="mailbox.boundAccount">已绑定至 {{ mailbox.boundAccount }}</small>
+            </div>
+            <el-button v-if="mailProviders[mailbox.provider]" link type="primary"
+              :disabled="busy" @click="editMailbox(mailbox)">更新授权码</el-button>
+          </li>
+        </ul>
+      </section>
       <el-form label-position="top" @submit.prevent="connect">
         <el-form-item label="邮箱服务">
           <el-select v-model="mailboxForm.provider" :disabled="!!mailboxForm.id">
@@ -60,10 +67,13 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { mailService } from './mailService'
+import MailProviderBadge from './mailProviderBadge.vue'
+import { groupMailboxes, mailProviders } from './mailProviders'
 
 const settings = ref({ mailboxes: [], rules: [] })
+const mailboxGroups = computed(() => groupMailboxes(settings.value.mailboxes))
 const busy = ref(false)
 const error = ref('')
 const mailboxForm = reactive({ id: undefined, provider: 'qq', address: '', appPassword: '' })
@@ -112,5 +122,11 @@ const deleteRule = (id) => update(async () => {
 </script>
 
 <style scoped>
+.mailbox-group { margin-bottom: 12px; }
+.mailbox-group ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.mailbox-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.mailbox-row > div { overflow-wrap: anywhere; }
+.mailbox-row small { display: block; color: var(--el-text-color-secondary); }
+.mailbox-row .el-button { flex-shrink: 0; }
 .rule-section { margin-top: 16px; }
 </style>

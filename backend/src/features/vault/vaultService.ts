@@ -1,6 +1,6 @@
 import { EnvBindings, AppError } from '@/app/config';
 import { VaultRepository } from '@/shared/db/repositories/vaultRepository';
-import { encryptField, decryptField, batchInsertVaultItems } from '@/shared/db/db';
+import { encryptField, decryptField, batchInsertVaultItems, encryptVaultNote } from '@/shared/db/db';
 import { encryptData, decryptData } from '@/shared/utils/crypto';
 import { parseOTPAuthURI, validateBase32Secret } from '@/shared/utils/totp';
 import { sanitizeInput } from '@/shared/utils/common';
@@ -27,9 +27,10 @@ export class VaultService {
      */
     async getAllAccounts() {
         const items = await this.repository.findAll();
-        return Promise.all(items.map(async (item) => ({
+        return Promise.all(items.map(async ({ encryptedNote, ...item }) => ({
             ...item,
             ...vaultCategoryFields(item.category),
+            ...(encryptedNote && { note: await decryptField(encryptedNote, this.encryptionKey) }),
             secret: await decryptField(item.secret, this.encryptionKey) || ''
         })));
     }
@@ -55,7 +56,8 @@ export class VaultService {
             totalPages: Math.ceil(totalCount / limit) || 1,
             categoryStats: categoryStats.map(s => ({
                 category: s.category || '',
-                count: s.count
+                count: s.count,
+                automatic: s.automatic ?? false,
             }))
         };
     }
@@ -114,6 +116,15 @@ export class VaultService {
         return password;
     }
 
+    async getAccountNote(id: string): Promise<string> {
+        const item = await this.repository.findAccountNote(id);
+        if (!item) throw new AppError('account_not_found', 404);
+        if (!item.encryptedNote) return '';
+        const note = await decryptField(item.encryptedNote, this.encryptionKey);
+        if (typeof note !== 'string') throw new AppError('vault_note_unavailable', 500);
+        return note;
+    }
+
     async createAccount(userId: string, data: any) {
         let { service, account, category, secret, digits, period, algorithm } = data;
 
@@ -147,6 +158,7 @@ export class VaultService {
             category: category || '',
             secret: encryptedSecret,
             accountPassword: encryptedPassword,
+            encryptedNote: await encryptVaultNote(data.note, this.encryptionKey),
             membershipExpiresAt: this.normalizeMembershipExpiry(data.membershipExpiresAt),
             algorithm: algorithm || 'SHA1',
             digits: digits || 6,
@@ -193,6 +205,7 @@ export class VaultService {
 
         const encryptedPassword = data.accountPassword === undefined ? undefined : await this.encryptAccountPassword(data.accountPassword);
         const membershipExpiresAt = data.membershipExpiresAt === undefined ? undefined : this.normalizeMembershipExpiry(data.membershipExpiresAt);
+        const encryptedNote = data.note === undefined ? undefined : await encryptVaultNote(data.note, this.encryptionKey);
         const updated = await this.repository.update(id, {
             service,
             account,
@@ -200,6 +213,7 @@ export class VaultService {
             secret: encryptedSecret,
             ...(encryptedPassword !== undefined && { accountPassword: encryptedPassword }),
             ...(membershipExpiresAt !== undefined && { membershipExpiresAt }),
+            ...(encryptedNote !== undefined && { encryptedNote }),
             ...(algorithm && { algorithm }),
             ...(digits && { digits }),
             ...(period && { period }),

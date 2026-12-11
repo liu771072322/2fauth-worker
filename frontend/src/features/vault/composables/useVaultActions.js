@@ -33,6 +33,8 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     watch(showEditDialog, (open) => {
         if (open) return
         editVaultData.value.accountPassword = undefined
+        editVaultData.value.note = undefined
+        editVaultData.value.originalNote = undefined
         originalAccountPassword = undefined
         isLoadingAccountPassword.value = false
     }, { flush: 'sync' })
@@ -99,9 +101,16 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
             categories: [...(vaultItem.categories ?? (vaultItem.category ? [vaultItem.category] : []))]
         }
         const editData = editVaultData.value
+        editData.note = undefined
         originalAccountPassword = undefined
         isLoadingAccountPassword.value = true
         showEditDialog.value = true
+        vaultService.getAccountNote(vaultItem.id).then(({ note }) => {
+            if (showEditDialog.value && editVaultData.value === editData) {
+                editData.note = note
+                editData.originalNote = note
+            }
+        }).catch(() => {})
         try {
             const { accountPassword } = await vaultService.getAccountPassword(vaultItem.id)
             if (showEditDialog.value && editVaultData.value === editData) {
@@ -116,9 +125,18 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     }
 
     const submitEditVault = async () => {
+        if (isEditing.value) return
         isEditing.value = true
         try {
-            const { id, accountPassword, ...updateData } = editVaultData.value
+            const { id, accountPassword, note, originalNote, ...updateData } = editVaultData.value
+            if (note !== undefined && note !== originalNote) {
+                const confirmed = await ElMessageBox.confirm(t('vault.confirm_note_change'), t('common.confirm'), {
+                    confirmButtonText: t('common.confirm'),
+                    cancelButtonText: t('common.cancel'),
+                }).then(() => true, () => false)
+                if (!confirmed) return
+                updateData.note = note
+            }
             if (accountPassword !== originalAccountPassword) updateData.accountPassword = accountPassword
             const res = await vaultService.updateAccount(id, updateData)
             if (res.success) {
@@ -242,7 +260,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
         qrCodeUrl,
         categoryOptions: computed(() => {
             return (categoryStats?.value || [])
-                .filter(s => s.category)
+                .filter(s => s.category && !s.automatic)
                 .map(s => s.category)
         }),
 
