@@ -50,6 +50,15 @@
         "logout": "Sign Out"
     },
     "vault": {
+        "manage_categories": "Manage categories",
+        "category_name": "Category name",
+        "create_category": "New category",
+        "rename_category": "Rename",
+        "no_categories": "No categories yet",
+        "assign_categories": "Add categories to selected accounts",
+        "categories_placeholder": "Select one or more categories",
+        "assign_categories_hint": "The selected categories are added to the accounts. Existing categories are kept.",
+        "delete_category_prompt": "Remove “{name}” from {count} accounts? The accounts and their other categories will be kept.",
         "email_address": "Email address",
         "authenticator_label": "2FA Authenticator",
         "copy_next_code": "Copy next code",
@@ -605,6 +614,8 @@
         "no_qr_found": "No valid QR code was detected in the image."
     },
     "api_errors": {
+        "invalid_vault_category": "Enter a valid category name of 1–30 characters or select an existing category",
+        "vault_category_exists": "This category name already exists",
         "offline": "Offline mode: action not allowed.",
         "session_expired": "Session expired, please login again.",
         "unauthorized": "Unauthorized access.",

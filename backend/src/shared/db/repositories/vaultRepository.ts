@@ -1,7 +1,26 @@
 import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
-import { vault, vaultReadColumns, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
+import { vault, vaultCategories, vaultReadColumns, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
+import { vaultCategoryArray } from '@/shared/db/vaultCategories';
 
 type VaultRecord = Omit<VaultItem, 'accountPassword'>;
+
+const categoryMatches = (name: string) =>
+    sql`EXISTS (SELECT 1 FROM json_each(${vaultCategoryArray}) WHERE value = ${name})`;
+
+function vaultFilters(search: string, category: string) {
+    const term = `%${search}%`;
+    return and(
+        search ? or(like(vault.service, term), like(vault.account, term),
+            sql`EXISTS (SELECT 1 FROM json_each(${vaultCategoryArray}) WHERE value LIKE ${term})`) : undefined,
+        category === '____UNCATEGORIZED____' ? sql`json_array_length(${vaultCategoryArray}) = 0`
+            : category ? categoryMatches(category) : undefined
+    );
+}
+
+const encodeCategoryQuery = (query: ReturnType<typeof sql>) => sql`(
+    SELECT CASE count(*) WHEN 0 THEN '' WHEN 1 THEN min(name)
+        ELSE char(31) || json_group_array(name) END FROM (${query})
+)`;
 
 export class VaultRepository {
     private db: any;
@@ -34,28 +53,10 @@ export class VaultRepository {
      * 分页查询
      */
     async findPaginated(page: number, limit: number, search: string = '', category: string = ''): Promise<(VaultRecord & { hasAccountPassword: boolean })[]> {
-        let query = this.db.select({
+        return await this.db.select({
             ...vaultReadColumns,
             hasAccountPassword: sql<boolean>`${vault.accountPassword} IS NOT NULL`.mapWith(Boolean),
-        }).from(vault);
-
-        const conditions = [];
-        if (search) {
-            conditions.push(or(
-                like(vault.service, `%${search}%`),
-                like(vault.account, `%${search}%`),
-                like(vault.category, `%${search}%`)
-            ));
-        }
-        if (category) {
-            conditions.push(eq(vault.category, category));
-        }
-
-        if (conditions.length > 0) {
-            query = query.where(and(...conditions as any));
-        }
-
-        return await query
+        }).from(vault).where(vaultFilters(search, category))
             .limit(limit)
             .offset((page - 1) * limit)
             .orderBy(desc(vault.sortOrder), desc(vault.createdAt));
@@ -65,13 +66,43 @@ export class VaultRepository {
      * 获取分类统计
      */
     async getCategoryStats(): Promise<{ category: string, count: number }[]> {
-        return await this.db
-            .select({
-                category: vault.category,
-                count: sql<number>`count(*)`
-            })
-            .from(vault)
-            .groupBy(vault.category);
+        return await this.db.all(sql`
+            SELECT category, sum(count) AS count FROM (
+                SELECT coalesce(labels.value, '') AS category, count(*) AS count
+                FROM ${vault} LEFT JOIN json_each(${vaultCategoryArray}) AS labels ON true
+                GROUP BY labels.value
+                UNION ALL
+                SELECT name AS category, 0 AS count FROM ${vaultCategories}
+                UNION ALL SELECT '', 0
+            ) GROUP BY category ORDER BY category COLLATE NOCASE
+        `);
+    }
+
+    async createCategory(name: string) {
+        await this.db.insert(vaultCategories).values({ name }).onConflictDoNothing().run();
+    }
+
+    async updateCategory(name: string, replacement: string | null) {
+        const updatedCategories = encodeCategoryQuery(sql`
+            SELECT DISTINCT CASE WHEN value = ${name} THEN ${replacement} ELSE value END AS name
+            FROM json_each(${vaultCategoryArray}) WHERE value <> ${name} OR ${replacement} IS NOT NULL
+        `);
+        const statements = (db: any) => [
+            ...(replacement === null ? [] : [db.insert(vaultCategories).values({ name: replacement })]),
+            db.update(vault).set({ category: updatedCategories }).where(categoryMatches(name)),
+            db.delete(vaultCategories).where(eq(vaultCategories.name, name)),
+        ];
+        if (typeof this.db.batch === 'function') await this.db.batch(statements(this.db));
+        else this.db.transaction((tx: any) => statements(tx).forEach(statement => statement.run()));
+    }
+
+    async addCategories(ids: string[], names: string[]) {
+        const updatedCategories = encodeCategoryQuery(sql`
+            SELECT value AS name FROM json_each(${vaultCategoryArray})
+            UNION SELECT value FROM json_each(${JSON.stringify(names)})
+        `);
+        await this.db.update(vault).set({ category: updatedCategories })
+            .where(sql`${vault.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`).run();
     }
 
     /**
@@ -91,27 +122,9 @@ export class VaultRepository {
      * 获取满足条件的总记录数，用于分页计算
      */
     async count(search: string, category: string = ''): Promise<number> {
-        let query = this.db
+        const result = await this.db
             .select({ count: sql<number>`count(*)` })
-            .from(vault);
-
-        const conditions = [];
-        if (search) {
-            conditions.push(or(
-                like(vault.service, `%${search}%`),
-                like(vault.account, `%${search}%`),
-                like(vault.category, `%${search}%`)
-            ));
-        }
-        if (category) {
-            conditions.push(eq(vault.category, category));
-        }
-
-        if (conditions.length > 0) {
-            query = query.where(and(...conditions as any));
-        }
-
-        const result = await query;
+            .from(vault).where(vaultFilters(search, category));
         return result[0]?.count || 0;
     }
 

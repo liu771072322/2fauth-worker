@@ -22,6 +22,7 @@
             <div class="batch-actions flex flex-items-center gap-10">
               <template v-if="selectedIds.length > 0">
                 <span class="batch-text">{{ $t('common.selected_items', { count: selectedIds.length }) }}</span>
+                <el-button plain @click="openCategoryAssignment">{{ $t('vault.assign_categories') }}</el-button>
                 <el-button type="danger" plain @click="handleBulkDelete" :loading="isBulkDeleting">
                   <el-icon><Delete /></el-icon> {{ $t('common.delete') }}
                 </el-button>
@@ -66,6 +67,9 @@
                 </div>
               </div>
             </div>
+            <el-button size="small" class="category-manager-button" @click="showCategoryManager = true">
+              {{ $t('vault.manage_categories') }}
+            </el-button>
           </div>
         </div>
       </el-affix>
@@ -126,8 +130,10 @@
                     </button>
                     <span v-else>—</span>
                   </h3>
-                  <el-tag v-if="vaultItem.category" size="small" effect="light" class="account-category"
-                    :title="vaultItem.category">{{ vaultItem.category }}</el-tag>
+                  <div v-if="cardCategories(vaultItem).length" class="account-categories">
+                    <el-tag v-for="name in cardCategories(vaultItem)" :key="name" size="small" effect="light"
+                      class="account-category" :title="name">{{ name }}</el-tag>
+                  </div>
                 </div>
                 
                 <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, vaultItem)">
@@ -201,7 +207,10 @@
                 <div class="account-heading">
                   <el-checkbox :model-value="false" disabled />
                   <h3 class="account-title">{{ getAccountLabel(draggedItem.account) || '—' }}</h3>
-                  <el-tag v-if="draggedItem.category" size="small" effect="light" class="account-category">{{ draggedItem.category }}</el-tag>
+                  <div v-if="cardCategories(draggedItem).length" class="account-categories">
+                    <el-tag v-for="name in cardCategories(draggedItem)" :key="name" size="small" effect="light"
+                      class="account-category">{{ name }}</el-tag>
+                  </div>
                 </div>
                 <el-icon class="more-icon"><MoreFilled /></el-icon>
               </div>
@@ -233,6 +242,16 @@
     </div>
 
     <!-- 业务 Dialogs (保持原有逻辑) -->
+    <VaultCategoryManager v-model="showCategoryManager" :categories="managedCategories" :refresh="refreshCategories" />
+    <el-dialog v-model="showCategoryAssignment" :title="$t('vault.assign_categories')" width="min(92vw, 400px)">
+      <p>{{ $t('vault.assign_categories_hint') }}</p>
+      <VaultCategoryPicker v-model="categoriesToAdd" :options="categoryOptions" placement="top-start" />
+      <template #footer>
+        <el-button @click="showCategoryAssignment = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" :disabled="!categoriesToAdd.length" :loading="assigningCategories"
+          @click="assignCategories">{{ $t('common.save') }}</el-button>
+      </template>
+    </el-dialog>
     <el-dialog v-model="showEditDialog" :title="$t('common.edit_account')" :width="layoutStore.isMobile ? '90%' : '400px'" destroy-on-close>
       <el-form :model="editVaultData" label-position="top">
         <el-form-item :label="$t('vault.email_address')">
@@ -245,22 +264,7 @@
           <el-input v-model="editVaultData.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
         </el-form-item>
         <el-form-item :label="$t('common.category_optional')">
-          <el-select
-            v-model="editVaultData.category"
-            filterable
-            allow-create
-            default-first-option
-            :placeholder="$t('common.category_optional')"
-            style="width: 100%"
-            clearable
-          >
-            <el-option
-              v-for="item in categoryOptions"
-              :key="item"
-              :label="item"
-              :value="item"
-            />
-          </el-select>
+          <VaultCategoryPicker v-model="editVaultData.categories" :options="categoryOptions" placement="top-start" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -320,6 +324,8 @@ import { MoreFilled, Edit, Delete, Picture, View, Hide, CopyDocument, Loading, S
 import { ElMessage } from 'element-plus'
 import MailCodeCard from '@/features/mail/mailCodeCard.vue'
 import { mailService } from '@/features/mail/mailService'
+import VaultCategoryManager from './vaultCategoryManager.vue'
+import VaultCategoryPicker from './vaultCategoryPicker.vue'
 
 // Stores & Composables
 import { useLayoutStore } from '@/shared/stores/layoutStore'
@@ -357,6 +363,7 @@ const vaultStore = useVaultStore()
 const now = ref(Date.now())
 let clock
 const getAccountLabel = (account) => account?.split(':').pop() || ''
+const cardCategories = (item) => item.categories ?? (item.category ? [item.category] : [])
 
 // --- 基础数据逻辑 ---
 const afterLoadRef = ref(null)
@@ -372,6 +379,40 @@ const {
   showQrDialog, currentQrItem, qrCodeUrl, showSecret, formatSecret, copyCode, copySecret, copyOtpUrl,
   categoryOptions, performReorder
 } = useVaultActions(fetchVault, vault, categoryStats)
+
+const showCategoryManager = ref(false)
+const showCategoryAssignment = ref(false)
+const assigningCategories = ref(false)
+const categoriesToAdd = ref([])
+const managedCategories = computed(() => categoryStats.value.filter(item => item.category))
+
+async function refreshCategories() {
+  vaultStore.markDirty()
+  await fetchVault()
+  if (selectedCategory.value && !categoryStats.value.some(item => item.id === selectedCategory.value)) {
+    selectedCategory.value = ''
+  }
+}
+
+function openCategoryAssignment() {
+  categoriesToAdd.value = []
+  showCategoryAssignment.value = true
+}
+
+async function assignCategories() {
+  if (assigningCategories.value || !categoriesToAdd.value.length) return
+  assigningCategories.value = true
+  try {
+    await vaultService.assignCategories(selectedIds.value, categoriesToAdd.value)
+    selectedIds.value = []
+    showCategoryAssignment.value = false
+    await refreshCategories()
+  } catch {
+    // The request utility shows API errors.
+  } finally {
+    assigningCategories.value = false
+  }
+}
 
 // --- 精准响应式布局 ---
 const isToolbarFixed = ref(false)
@@ -685,9 +726,20 @@ onUnmounted(() => clearInterval(clock))
   cursor: pointer;
 }
 
-.account-category {
+.category-manager-button {
+  margin: 4px 0;
+}
+
+.account-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   flex: 0 0 auto;
   max-width: min(40%, 120px);
+}
+
+.account-category {
+  max-width: 100%;
 }
 
 .account-category :deep(.el-tag__content) {

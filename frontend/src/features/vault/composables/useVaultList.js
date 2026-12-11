@@ -49,7 +49,7 @@ export function useVaultList(afterLoadRef = null) {
         return await vaultService.getVault({
             page: pageParam,
             limit: pageSize.value,
-            category: selectedCategory.value === '____UNCATEGORIZED____' ? '' : selectedCategory.value, // Special mapping
+            category: queryKey[2],
             // queryKey[1] is the search string for THIS query's cache key, provided by Vue Query
             search: (queryKey && queryKey.length > 1) ? queryKey[1] : searchQuery.value
         })
@@ -157,7 +157,7 @@ export function useVaultList(afterLoadRef = null) {
     // 使用 invalidateQueries 而非 resetQueries：保留缓存仅标记为过期，
     // 切换回账号列表时可立即从缓存显示，后台静默刷新，无需重新拉取所有分页。
     const fetchVault = () => {
-        queryClient.invalidateQueries({ queryKey: ['vault'] })
+        return queryClient.invalidateQueries({ queryKey: ['vault'] })
     }
 
     // 无限滚动加载
@@ -168,7 +168,7 @@ export function useVaultList(afterLoadRef = null) {
     const totalItems = computed(() => data.value?.pages[0]?.pagination?.totalItems || 0)
 
     const absoluteTotalItems = computed(() => {
-        return categoryStats.value.reduce((sum, s) => sum + s.count, 0)
+        return data.value?.pages[0]?.absoluteTotalCount ?? vault.value.length
     })
 
     const handleLoadMore = () => {

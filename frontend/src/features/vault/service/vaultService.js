@@ -29,6 +29,16 @@ import { vaultError } from '@/shared/utils/errors/vaultError'
  */
 
 export const vaultService = {
+    listCategories: () => request('/api/vault/categories', { cache: 'no-store' }),
+    createCategory: (name) => request('/api/vault/categories', {
+        method: 'POST', body: JSON.stringify({ name }),
+    }),
+    updateCategory: (name, replacement) => request('/api/vault/categories', {
+        method: 'PATCH', body: JSON.stringify({ name, replacement }),
+    }),
+    assignCategories: (ids, categories) => request('/api/vault/categories/assign', {
+        method: 'POST', body: JSON.stringify({ ids, categories }),
+    }),
     /**
      * 分页获取账号列表
      * @param {{ page?: number, limit?: number, search?: string, category?: string, sortBy?: string }} params
@@ -141,11 +151,11 @@ export const vaultService = {
      * @returns {Promise<{success: boolean, id: string}>}
      * @throws {vaultError}
      */
-    async addFromUri(uri, category = '扫码添加') {
+    async addFromUri(uri, category = '扫码添加', categories) {
         try {
             return await request('/api/vault/add-from-uri', {
                 method: 'POST',
-                body: JSON.stringify({ uri, category })
+                body: JSON.stringify({ uri, category, categories })
             })
         } catch (e) {
             throw new vaultError('Failed to add account from URI', 'ACCOUNT_ADD_URI_FAILED', e)

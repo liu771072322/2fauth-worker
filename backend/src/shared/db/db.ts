@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm';
 import * as schema from '@/shared/db/schema';
 import { encryptData, decryptData } from '@/shared/utils/crypto';
 import { sanitizeInput } from '@/shared/utils/common';
+import { encodeVaultCategories } from './vaultCategories';
 
 // removed createDb function as DB is now instantiated at the root
 // 加密并序列化字段
@@ -47,7 +48,7 @@ export async function batchInsertVaultItems(
             id: crypto.randomUUID(),
             service: sanitizeInput(item.service, 50),
             account: sanitizeInput(item.account, 100),
-            category: item.category ? sanitizeInput(item.category, 30) : '',
+            category: encodeVaultCategories(item.categories, item.category),
             secret: secretEncrypted,          // Drizzle schema 字段名
             algorithm: item.algorithm || 'SHA1',
             digits: item.digits || 6,

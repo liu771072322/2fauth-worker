@@ -44,8 +44,8 @@
               </el-form-item>
             </el-col>
           </el-row>
-          <el-form-item :label="$t('common.category_optional')" prop="category">
-            <el-input v-model="newVault.category" :placeholder="$t('vault.input_category_placeholder')" />
+          <el-form-item :label="$t('common.category_optional')" prop="categories">
+            <VaultCategoryPicker v-model="newVault.categories" :options="categories" />
           </el-form-item>
           <el-form-item :label="$t('vault.membership_expiry_optional')" prop="membershipExpiresAt">
             <el-input v-model="newVault.membershipExpiresAt" placeholder="2026-12-02 10:10" clearable />
@@ -60,7 +60,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
@@ -68,6 +68,7 @@ import { bytesToBase32 } from '@/shared/utils/totp'
 import { useVaultStore } from '@/features/vault/store/vaultStore'
 import { vaultService } from '@/features/vault/service/vaultService'
 import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
+import VaultCategoryPicker from './vaultCategoryPicker.vue'
 
 const emit = defineEmits(['success'])
 
@@ -76,10 +77,19 @@ const { t } = useI18n()
 const vaultStore = useVaultStore()
 const submitting = ref(false)
 const addFormRef = ref(null)
+const categories = ref([])
 const emptyVault = () => ({
-  account: '', accountPassword: '', secret: '', category: '', membershipExpiresAt: '', digits: 6, period: 30, algorithm: 'SHA1'
+  account: '', accountPassword: '', secret: '', categories: [], membershipExpiresAt: '', digits: 6, period: 30, algorithm: 'SHA1'
 })
 const newVault = ref(emptyVault())
+
+onMounted(async () => {
+  try {
+    categories.value = (await vaultService.listCategories()).categories.map(item => item.category)
+  } catch {
+    // The request utility shows API errors.
+  }
+})
 
 const validateSecret = (rule, value, callback) => {
   if (!value) {

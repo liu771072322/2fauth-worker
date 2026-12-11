@@ -50,6 +50,15 @@
         "logout": "退出登录"
     },
     "vault": {
+        "manage_categories": "管理分类",
+        "category_name": "分类名称",
+        "create_category": "新建分类",
+        "rename_category": "重命名",
+        "no_categories": "暂无分类",
+        "assign_categories": "批量添加分类",
+        "categories_placeholder": "请选择分类，可多选",
+        "assign_categories_hint": "选中的分类会添加到所选卡片，已有分类会保留。",
+        "delete_category_prompt": "删除「{name}」会从 {count} 张卡片移除此分类。卡片和其他分类会保留。",
         "email_address": "邮箱地址",
         "authenticator_label": "2FA验证器",
         "copy_next_code": "复制下一组验证码",
@@ -605,6 +614,8 @@
         "no_qr_found": "未能从图片中识别出有效的二维码"
     },
     "api_errors": {
+        "invalid_vault_category": "请输入 1–30 个字符的有效分类名称，或重新选择已有分类",
+        "vault_category_exists": "此分类名称已存在",
         "offline": "当前处于离线模式，无法进行此操作",
         "session_expired": "会话已过期，请重新登录",
         "unauthorized": "未授权的访问",

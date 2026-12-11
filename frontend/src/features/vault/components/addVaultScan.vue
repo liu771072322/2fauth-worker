@@ -13,12 +13,13 @@
 </template>
 
 <script setup>
-import { h, defineAsyncComponent } from 'vue'
+import { h, ref, defineAsyncComponent } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { parseOtpUri } from '@/shared/utils/totp'
 import { useVaultStore } from '@/features/vault/store/vaultStore'
 import { vaultService } from '@/features/vault/service/vaultService'
 import { i18n } from '@/locales'
+import VaultCategoryPicker from './vaultCategoryPicker.vue'
 
 const QrScanner = defineAsyncComponent(() => import('@/shared/components/qrScanner.vue'))
 
@@ -34,8 +35,12 @@ const handleScanSuccess = async (uri) => {
       return
     }
 
+    const categories = ref([])
+    const options = await vaultService.listCategories()
+      .then(result => result.categories.map(item => item.category), () => [])
+
     await ElMessageBox.confirm(
-      h('div', { class: 'confirmation-box' }, [
+      () => h('div', { class: 'confirmation-box' }, [
         h('div', { class: 'confirmation-row' }, [
            h('span', { class: 'confirmation-label' }, t('vault.service_label')),
            h('span', { class: 'confirmation-value' }, acc.service || t('vault.unknown_service'))
@@ -51,7 +56,13 @@ const handleScanSuccess = async (uri) => {
                h('span', { class: 'confirmation-tag confirmation-tag-success' }, `${acc.digits || 6}${t('vault.digits_suffix')}`),
                h('span', { class: 'confirmation-tag confirmation-tag-warning' }, `${acc.period || 30}${t('vault.period_suffix')}`)
            ])
-        ])
+        ]),
+        h(VaultCategoryPicker, {
+          options,
+          placement: 'top-start',
+          modelValue: categories.value,
+          'onUpdate:modelValue': value => { categories.value = value },
+        }),
       ]),
       t('vault.confirm_add_title'),
       {
@@ -62,7 +73,7 @@ const handleScanSuccess = async (uri) => {
       }
     )
 
-    const addData = await vaultService.addFromUri(uri, 'Scan')
+    const addData = await vaultService.addFromUri(uri, 'Scan', categories.value)
 
     if (addData.success) {
       ElMessage.success(t('vault.add_success'))

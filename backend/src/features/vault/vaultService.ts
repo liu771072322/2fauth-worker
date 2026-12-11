@@ -4,6 +4,7 @@ import { encryptField, decryptField, batchInsertVaultItems } from '@/shared/db/d
 import { encryptData, decryptData } from '@/shared/utils/crypto';
 import { parseOTPAuthURI, validateBase32Secret } from '@/shared/utils/totp';
 import { sanitizeInput } from '@/shared/utils/common';
+import { encodeVaultCategories, vaultCategoryFields } from '@/shared/db/vaultCategories';
 
 export class VaultService {
     private repository: VaultRepository;
@@ -28,6 +29,7 @@ export class VaultService {
         const items = await this.repository.findAll();
         return Promise.all(items.map(async (item) => ({
             ...item,
+            ...vaultCategoryFields(item.category),
             secret: await decryptField(item.secret, this.encryptionKey) || ''
         })));
     }
@@ -42,12 +44,14 @@ export class VaultService {
 
         const decryptedItems = await Promise.all(items.map(async (item) => ({
             ...item,
+            ...vaultCategoryFields(item.category),
             secret: await decryptField(item.secret, this.encryptionKey) || ''
         })));
 
         return {
             items: decryptedItems,
             totalCount,
+            absoluteTotalCount: search || category ? await this.repository.count('') : totalCount,
             totalPages: Math.ceil(totalCount / limit) || 1,
             categoryStats: categoryStats.map(s => ({
                 category: s.category || '',
@@ -123,7 +127,7 @@ export class VaultService {
             account = account.split(':').pop()?.trim() || account;
         }
         account = sanitizeInput(account, 100);
-        category = sanitizeInput(category || '', 30);
+        category = encodeVaultCategories(data.categories, category);
 
         // duplicate check (case‑insensitive & trimmed) using repository helper
         const existing = await this.repository.findByServiceAccount(service, account);
@@ -136,7 +140,7 @@ export class VaultService {
         const encryptedPassword = data.accountPassword === undefined ? null : await this.encryptAccountPassword(data.accountPassword);
         const maxSort = await this.repository.getMaxSortOrder();
 
-        return await this.repository.create({
+        const item = await this.repository.create({
             id: crypto.randomUUID(),
             service,
             account,
@@ -151,6 +155,7 @@ export class VaultService {
             createdAt: Date.now(),
             createdBy: userId
         });
+        return { ...item, ...vaultCategoryFields(item.category) };
     }
 
     /**
@@ -169,7 +174,7 @@ export class VaultService {
             account = account.split(':').pop()?.trim() || account;
         }
         account = sanitizeInput(account, 100);
-        category = sanitizeInput(category || '', 30);
+        category = encodeVaultCategories(data.categories, category);
 
         // secret 可选：若未传则保留数据库中已有的加密值
         let encryptedSecret: string;
@@ -201,7 +206,7 @@ export class VaultService {
         });
 
         if (!updated) throw new AppError('account_not_found', 404);
-        return updated;
+        return updated && { ...updated, ...vaultCategoryFields(updated.category) };
     }
 
     /**

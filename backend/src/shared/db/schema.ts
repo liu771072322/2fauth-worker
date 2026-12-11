@@ -25,6 +25,10 @@ export const vault = sqliteTable('vault', {
 const { accountPassword: _accountPassword, ...vaultReadColumns } = getTableColumns(vault);
 export { vaultReadColumns };
 
+export const vaultCategories = sqliteTable('vault_categories', {
+  name: text('name').primaryKey().notNull(),
+});
+
 export const mailboxes = sqliteTable('mailboxes', {
   id: text('id').primaryKey().notNull(),
   ownerId: text('owner_id').notNull(),

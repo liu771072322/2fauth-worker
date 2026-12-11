@@ -27,7 +27,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
     const showEditDialog = ref(false)
     const isEditing = ref(false)
     const isLoadingAccountPassword = ref(false)
-    const editVaultData = ref({ id: '', service: '', account: '', category: '' })
+    const editVaultData = ref({ id: '', service: '', account: '', categories: [] })
     let originalAccountPassword
 
     watch(showEditDialog, (open) => {
@@ -96,7 +96,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
             service: vaultItem.service,
             account: vaultItem.account,
             membershipExpiresAt: vaultItem.membershipExpiresAt || '',
-            category: vaultItem.category || ''
+            categories: [...(vaultItem.categories ?? (vaultItem.category ? [vaultItem.category] : []))]
         }
         const editData = editVaultData.value
         originalAccountPassword = undefined
@@ -242,7 +242,7 @@ export function useVaultActions(fetchVault, vault, categoryStats) {
         qrCodeUrl,
         categoryOptions: computed(() => {
             return (categoryStats?.value || [])
-                .filter(s => s.category) // 排除“未分类”空字符串项，由 Select 的 allow-create 或手动清空处理
+                .filter(s => s.category)
                 .map(s => s.category)
         }),
 

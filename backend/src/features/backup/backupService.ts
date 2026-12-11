@@ -4,6 +4,7 @@ import { BackupRepository } from '@/shared/db/repositories/backupRepository';
 import { encryptData, decryptData, encryptBackupFile } from '@/shared/utils/crypto';
 import { BackupProvider, WebDavProvider, S3Provider, TelegramProvider, GoogleDriveProvider, OneDriveProvider, BaiduNetdiskProvider, DropboxProvider, EmailProvider } from '@/features/backup/providers';
 import { decryptField } from '@/shared/db/db';
+import { vaultCategoryFields } from '@/shared/db/vaultCategories';
 import { vault as vaultTable, vaultReadColumns, backupProviders } from '@/shared/db/schema';
 
 export class BackupService {
@@ -60,7 +61,7 @@ export class BackupService {
             return {
                 service: row.service,
                 account: row.account,
-                category: row.category,
+                ...vaultCategoryFields(row.category),
                 secret: secret,
                 digits: row.digits,
                 period: row.period

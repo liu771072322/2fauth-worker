@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
-import { EnvBindings } from '@/app/config';
+import { AppError, EnvBindings } from '@/app/config';
 import { authMiddleware } from '@/shared/middleware/auth';
 import { rateLimit } from '@/shared/middleware/rateLimitMiddleware';
 import { VaultService } from '@/features/vault/vaultService';
 import { VaultRepository } from '@/shared/db/repositories/vaultRepository';
+import { sanitizeInput } from '@/shared/utils/common';
 // No createDb required here as DB is instantiated at the root (worker.ts/server.ts) and passed via c.env
 
 const vault = new Hono<{ Bindings: EnvBindings, Variables: { user: any } }>();
@@ -16,6 +17,62 @@ const getService = (c: any) => {
 };
 
 vault.use('/*', authMiddleware);
+
+function categoryName(input: unknown) {
+    const name = sanitizeInput(input, 30);
+    if (typeof input !== 'string' || input.trim() !== name || !name
+        || ['____uncategorized____', '全部', '未分类', 'all', 'uncategorized'].includes(name.toLowerCase())) {
+        throw new AppError('invalid_vault_category', 400);
+    }
+    return name;
+}
+
+vault.get('/categories', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    const categories = await new VaultRepository(c.env.DB).getCategoryStats();
+    return c.json({ success: true, categories: categories.filter(item => item.category) });
+});
+
+vault.post('/categories', async (c) => {
+    const input = await c.req.json();
+    const name = categoryName(input?.name);
+    const repository = new VaultRepository(c.env.DB);
+    if ((await repository.getCategoryStats()).some(item => item.category === name)) {
+        throw new AppError('vault_category_exists', 409);
+    }
+    await repository.createCategory(name);
+    return c.json({ success: true }, 201);
+});
+
+vault.patch('/categories', async (c) => {
+    const input = await c.req.json();
+    const name = categoryName(input?.name);
+    const replacement = input?.replacement === null ? null : categoryName(input?.replacement);
+    const repository = new VaultRepository(c.env.DB);
+    const categories = await repository.getCategoryStats();
+    if (replacement === name) return c.json({ success: true });
+    if (replacement !== null && categories.some(item => item.category === replacement)) {
+        throw new AppError('vault_category_exists', 409);
+    }
+    if (categories.some(item => item.category === name)) await repository.updateCategory(name, replacement);
+    return c.json({ success: true });
+});
+
+vault.post('/categories/assign', async (c) => {
+    const input = await c.req.json();
+    const { ids, categories } = input ?? {};
+    if (!Array.isArray(ids) || !ids.length || ids.length > 5000
+        || ids.some(id => typeof id !== 'string' || !id || id.length > 100)
+        || !Array.isArray(categories) || !categories.length || categories.length > 100) {
+        throw new AppError('invalid_vault_category', 400);
+    }
+    const names = [...new Set<string>(categories.map(categoryName))];
+    const repository = new VaultRepository(c.env.DB);
+    const available = new Set((await repository.getCategoryStats()).map(item => item.category));
+    if (names.some(name => !available.has(name))) throw new AppError('invalid_vault_category', 400);
+    await repository.addCategories(ids, names);
+    return c.json({ success: true });
+});
 
 // 获取所有账户 (分页+搜索)
 vault.get('/', async (c) => {
@@ -33,6 +90,7 @@ vault.get('/', async (c) => {
         success: true,
         vault: result.items,
         categoryStats: result.categoryStats,
+        absoluteTotalCount: result.absoluteTotalCount,
         pagination: {
             page,
             limit,
@@ -127,7 +185,7 @@ vault.post('/import', rateLimit({
 // 从 otpauth:// URI 添加账户 (扫码流程使用)
 vault.post('/add-from-uri', async (c) => {
     const user = c.get('user');
-    const { uri, category } = await c.req.json();
+    const { uri, category, categories } = await c.req.json();
 
     if (!uri || typeof uri !== 'string') {
         return c.json({ success: false, error: 'URI is required' }, 400);
@@ -168,6 +226,7 @@ vault.post('/add-from-uri', async (c) => {
         digits: parsed.digits,
         period: parsed.period,
         category: category || '手机扫码',
+        categories,
     });
 
     return c.json({ success: true, item });

@@ -94,6 +94,16 @@ const MIGRATIONS: Migration[] = [
             'mailbox_id TEXT NOT NULL UNIQUE REFERENCES mailboxes(id) ON DELETE CASCADE,',
             'PRIMARY KEY(owner_id, vault_id));',
         ].join(' ')
+    },
+    {
+        version: 15,
+        name: 'create_vault_categories',
+        sql: 'CREATE TABLE IF NOT EXISTS vault_categories (name TEXT PRIMARY KEY NOT NULL);'
+    },
+    {
+        version: 16,
+        name: 'register_existing_vault_categories',
+        sql: "INSERT OR IGNORE INTO vault_categories (name) SELECT DISTINCT category FROM vault WHERE coalesce(category, '') <> '' AND substr(category, 1, 1) <> char(31);"
     }
 ];
 
