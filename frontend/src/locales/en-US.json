@@ -134,6 +134,16 @@
         "copy_otp_url": "Copy raw otpauth URL",
         "total_count": "Total {count} accounts",
         "filtered_count": "Total {count} accounts in \"{category}\"",
+        "sort_label": "Sort cards",
+        "sort": {
+            "manual": "Manual order",
+            "expiryAsc": "Expiry ↑",
+            "expiryDesc": "Expiry ↓",
+            "newest": "Newest first",
+            "oldest": "Oldest first",
+            "emailAsc": "Email A → Z",
+            "emailDesc": "Email Z → A"
+        },
         "sort_updated": "Account order updated",
         "sort_by": "Sort By",
         "sort_manual": "Manual",

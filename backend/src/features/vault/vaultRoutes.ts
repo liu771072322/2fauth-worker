@@ -84,7 +84,7 @@ vault.get('/', async (c) => {
     const category = c.req.query('category') || '';
 
     const service = getService(c);
-    const result = await service.getAccountsPaginated(page, limit, search, category);
+    const result = await service.getAccountsPaginated(page, limit, search, category, c.req.query('sortBy'));
 
     return c.json({
         success: true,

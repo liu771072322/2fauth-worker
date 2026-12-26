@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { vault, vaultCategories, vaultReadColumns, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
 import { automaticCategoryNames, boundMailProvider, isAutomaticCategory, paidMembership, vaultCategoryArray } from '@/shared/db/vaultCategories';
 
@@ -59,8 +59,18 @@ export class VaultRepository {
     /**
      * 分页查询
      */
-    async findPaginated(page: number, limit: number, search: string = '', category: string = ''):
+    async findPaginated(page: number, limit: number, search: string = '', category: string = '', sortBy = 'manual'):
         Promise<(VaultRecord & { hasAccountPassword: boolean; mailboxProvider: string | null })[]> {
+        const expiryMissing = sql`nullif(${vault.membershipExpiresAt}, '') IS NULL`
+        const email = sql`${vault.account} COLLATE NOCASE`
+        const order = new Map([
+            ['expiryAsc', [expiryMissing, asc(vault.membershipExpiresAt)]],
+            ['expiryDesc', [expiryMissing, desc(vault.membershipExpiresAt)]],
+            ['newest', [desc(vault.createdAt)]],
+            ['oldest', [asc(vault.createdAt)]],
+            ['emailAsc', [asc(email)]],
+            ['emailDesc', [desc(email)]],
+        ]).get(sortBy) ?? [desc(vault.sortOrder)]
         return await this.db.select({
             ...vaultReadColumns,
             hasAccountPassword: sql<boolean>`${vault.accountPassword} IS NOT NULL`.mapWith(Boolean),
@@ -68,7 +78,7 @@ export class VaultRepository {
         }).from(vault).where(vaultFilters(search, category, this.mailboxOwner))
             .limit(limit)
             .offset((page - 1) * limit)
-            .orderBy(desc(vault.sortOrder), desc(vault.createdAt));
+            .orderBy(...order, desc(vault.createdAt), asc(vault.id));
     }
 
     /**

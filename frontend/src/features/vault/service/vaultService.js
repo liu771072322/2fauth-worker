@@ -45,13 +45,13 @@ export const vaultService = {
      * @returns {Promise<VaultListResponse>}
      * @throws {vaultError}
      */
-    async getVault({ page = 1, limit = 12, search = '', category = '' }) {
+    async getVault({ page = 1, limit = 12, search = '', category = '', sortBy = 'manual' }) {
         try {
             const params = new URLSearchParams({
                 page,
                 limit,
                 search,
-                category
+                category, sortBy
             })
             return await request(`/api/vault?${params.toString()}`, { cache: 'no-store' })
         } catch (e) {

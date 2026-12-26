@@ -134,6 +134,16 @@
         "copy_otp_url": "复制原始 otpauth 链接",
         "total_count": "共 {count} 个账号",
         "filtered_count": "分类「{category}」下共 {count} 个账号",
+        "sort_label": "卡片排序",
+        "sort": {
+            "manual": "手动排序",
+            "expiryAsc": "到期时间 ↑",
+            "expiryDesc": "到期时间 ↓",
+            "newest": "最新添加优先",
+            "oldest": "最早添加优先",
+            "emailAsc": "邮箱 A → Z",
+            "emailDesc": "邮箱 Z → A"
+        },
         "sort_updated": "账号顺序已更新",
         "sort_by": "排序方式",
         "sort_manual": "手动排序",

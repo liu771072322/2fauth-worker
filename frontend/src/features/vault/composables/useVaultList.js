@@ -1,3 +1,4 @@
+import { useLocalStorage } from '@vueuse/core'
 import { ref, shallowRef, computed, watch } from 'vue'
 import { useInfiniteQuery, useQueryClient, keepPreviousData } from '@tanstack/vue-query'
 import { useVaultStore } from '@/features/vault/store/vaultStore'
@@ -26,6 +27,9 @@ export function useVaultList(afterLoadRef = null) {
     const hasAppliedQueryData = ref(false)
     const searchQuery = ref('')
     const selectedCategory = ref('') // Added for filtering
+    const sortOptions = ['manual', 'expiryAsc', 'expiryDesc', 'newest', 'oldest', 'emailAsc', 'emailDesc']
+    const sortBy = useLocalStorage('vault.sortBy', 'manual')
+    if (!sortOptions.includes(sortBy.value)) sortBy.value = 'manual'
     const pageSize = ref(12)
     const localCategoryStats = ref([]) // 用于持久化加载的兜底缓存
 
@@ -51,6 +55,7 @@ export function useVaultList(afterLoadRef = null) {
             page: pageParam,
             limit: pageSize.value,
             category: queryKey[2],
+            sortBy: queryKey[3],
             // queryKey[1] is the search string for THIS query's cache key, provided by Vue Query
             search: (queryKey && queryKey.length > 1) ? queryKey[1] : searchQuery.value
         })
@@ -67,7 +72,7 @@ export function useVaultList(afterLoadRef = null) {
         isPlaceholderData,
         refetch
     } = useInfiniteQuery({
-        queryKey: ['vault', searchQuery, selectedCategory], // Removed sortBy from queryKey
+        queryKey: ['vault', searchQuery, selectedCategory, sortBy],
         queryFn: fetchVaultPage,
         getNextPageParam: (lastPage) => {
             if (!lastPage || !lastPage.pagination) return undefined
@@ -183,7 +188,7 @@ export function useVaultList(afterLoadRef = null) {
         vault,
         hasAppliedQueryData,
         searchQuery,
-        selectedCategory,
+        selectedCategory, sortBy, sortOptions, isPlaceholderData,
         categoryStats,
         localCategoryStats,
         pageSize,

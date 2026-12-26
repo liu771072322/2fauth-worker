@@ -17,6 +17,9 @@
                   <el-icon v-else><Search /></el-icon>
                 </template>
               </el-input>
+              <el-select v-model="sortBy" :aria-label="$t('vault.sort_label')" style="width: 148px; flex-shrink: 0">
+                <el-option v-for="key in sortOptions" :key="key" :value="key" :label="$t('vault.sort.' + key)" />
+              </el-select>
             </div>
             
             <div class="batch-actions flex flex-items-center gap-10">
@@ -382,7 +385,7 @@ function cardCategories(item) {
 // --- 基础数据逻辑 ---
 const afterLoadRef = ref(null)
 const {
-  vault, hasAppliedQueryData, searchQuery, selectedCategory, isLoading, isFetching, isFetchingNextPage,
+  vault, hasAppliedQueryData, searchQuery, selectedCategory, sortBy, sortOptions, isPlaceholderData, isLoading, isFetching, isFetchingNextPage,
   hasNextPage, totalItems, absoluteTotalItems, categoryStats, localCategoryStats, fetchVault, handleLoadMore, refetch, isLoadMoreDisabled
 } = useVaultList(afterLoadRef)
 
@@ -551,6 +554,7 @@ const onDragEnd = () => {
 }
 
 const handleMouseDown = (e, id) => {
+    if (sortBy.value !== 'manual' || isPlaceholderData.value) return
     // 排除特定交互区域
     if (e.target.closest('.el-checkbox, .el-dropdown, .el-button, .more-icon')) return
     
@@ -582,6 +586,7 @@ const handleMouseDown = (e, id) => {
 }
 
 const handleTouchStart = (e, id) => {
+    if (sortBy.value !== 'manual' || isPlaceholderData.value) return
     // 彻底排除交互区域，确保点击验证码/按钮 100% 优先
     if (e.target.closest('.el-checkbox, .el-dropdown, .el-button, .more-icon, .code-display-area')) return
     

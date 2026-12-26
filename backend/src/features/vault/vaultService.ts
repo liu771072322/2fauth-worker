@@ -38,8 +38,8 @@ export class VaultService {
     /**
      * 获取分页和搜索条件后的所有账户 (解密)
      */
-    async getAccountsPaginated(page: number, limit: number, search: string, category: string = '') {
-        const items = await this.repository.findPaginated(page, limit, search, category);
+    async getAccountsPaginated(page: number, limit: number, search: string, category: string = '', sortBy = 'manual') {
+        const items = await this.repository.findPaginated(page, limit, search, category, sortBy);
         const totalCount = await this.repository.count(search, category);
         const categoryStats = await this.repository.getCategoryStats();
 
