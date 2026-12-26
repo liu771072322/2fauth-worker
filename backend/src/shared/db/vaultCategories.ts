@@ -4,7 +4,7 @@ import { vault } from './schema';
 
 // The marker cannot occur in legacy names because sanitizeInput strips control characters.
 const marker = '\u001f';
-export const automaticCategoryNames = ['QQ 邮箱', '163 邮箱', '已充值', '未充值'];
+export const automaticCategoryNames = ['已充值', '即将到期', '未充值', 'QQ 邮箱', '163 邮箱'];
 export const isAutomaticCategory = (name: string) => automaticCategoryNames.includes(name);
 
 export function readVaultCategories(category: string | null): string[] {
@@ -35,6 +35,8 @@ export const vaultCategoryArray = sql`(
 )`;
 
 export const paidMembership = sql`coalesce(${vault.membershipExpiresAt} > strftime('%Y-%m-%d %H:%M', 'now', '+8 hours'), 0)`;
+
+export const expiringMembership = sql`${paidMembership} AND ${vault.membershipExpiresAt} <= strftime('%Y-%m-%d %H:%M', 'now', '+8 hours', '+3 days')`;
 
 export const boundMailProvider = (owner: string | null) => sql<string | null>`(
     SELECT mailbox.provider FROM mail_bindings AS binding

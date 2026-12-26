@@ -59,6 +59,7 @@
                 class="category-tag"
                 :class="{ 
                   'is-active': selectedCategory === stat.id,
+                  'expiry-filter': stat.id === EXPIRING,
                   'is-loading': isFetching && selectedCategory === stat.id && !isFetchingNextPage
                 }"
                 @click="selectedCategory = stat.id"
@@ -76,6 +77,7 @@
           </div>
         </div>
       </el-affix>
+      <p v-if="selectedCategory === EXPIRING" class="expiry-hint">{{ $t('vault.expiring_hint') }}</p>
 
       <!-- 1. 加载中 (仅在真正没有任何数据或初始化时显示大加载态) -->
       <div v-if="isInitializing || (isLoading && vault.length === 0)" class="flex-column flex-center min-h-400 text-secondary">
@@ -135,7 +137,7 @@
                   </h3>
                   <div v-if="cardCategories(vaultItem).length" class="account-categories">
                     <el-tag v-for="name in cardCategories(vaultItem)" :key="name" size="small" effect="light"
-                      class="account-category" :title="name">{{ name }}</el-tag>
+                      :type="name === EXPIRING ? 'warning' : 'primary'" class="account-category" :title="name">{{ name }}</el-tag>
                   </div>
                 </div>
                 
@@ -212,7 +214,7 @@
                   <h3 class="account-title">{{ getAccountLabel(draggedItem.account) || '—' }}</h3>
                   <div v-if="cardCategories(draggedItem).length" class="account-categories">
                     <el-tag v-for="name in cardCategories(draggedItem)" :key="name" size="small" effect="light"
-                      class="account-category">{{ name }}</el-tag>
+                      :type="name === EXPIRING ? 'warning' : 'primary'" class="account-category">{{ name }}</el-tag>
                   </div>
                 </div>
                 <el-icon class="more-icon"><MoreFilled /></el-icon>
@@ -344,6 +346,7 @@ import { vaultService } from '@/features/vault/service/vaultService'
 import { copyToClipboard } from '@/shared/utils/common'
 import VaultPasswordField from '@/features/vault/components/vaultPasswordField.vue'
 import VaultCardPassword from '@/features/vault/components/vaultCardPassword.vue'
+import { EXPIRING, membershipStatus } from '../membership'
 import VaultMembershipExpiry from '@/features/vault/components/vaultMembershipExpiry.vue'
 
 const emit = defineEmits(['switch-tab'])
@@ -378,8 +381,9 @@ let clock
 const getAccountLabel = (account) => account?.split(':').pop() || ''
 function cardCategories(item) {
   const labels = item.categories ?? (item.category ? [item.category] : [])
-  const expiry = item.membershipExpiresAt && Date.parse(item.membershipExpiresAt.replace(' ', 'T') + ':00+08:00')
-  return [expiry > now.value ? '已充值' : '未充值', ...labels.filter(label => label !== '已充值' && label !== '未充值')]
+  const { paid, expiring } = membershipStatus(item.membershipExpiresAt, now.value)
+  return [paid ? '已充值' : '未充值', ...(expiring ? [EXPIRING] : []),
+    ...labels.filter(label => !['已充值', '未充值', EXPIRING].includes(label))]
 }
 
 // --- 基础数据逻辑 ---
@@ -715,6 +719,21 @@ onUnmounted(() => clearInterval(clock))
 </script>
 
 <style scoped>
+.expiry-hint { font-size: 13px; margin: 0 0 14px; color: var(--el-text-color-regular); }
+.category-tag.expiry-filter.is-active {
+  background: var(--el-color-warning-light-9) !important;
+  border: 1px solid var(--el-color-warning) !important;
+}
+.category-tag.expiry-filter.is-active, .category-tag.expiry-filter.is-active .tag-count {
+  color: var(--el-color-warning-dark-2) !important;
+}
+.account-heading:has(.el-tag--warning) { flex-wrap: wrap; }
+.account-heading:has(.el-tag--warning) .account-title { flex: 1; }
+.account-heading:has(.el-tag--warning) .account-categories {
+  flex-basis: calc(100% - 22px);
+  max-width: calc(100% - 22px);
+  margin-left: 22px;
+}
 .account-heading {
   display: flex;
   align-items: center;

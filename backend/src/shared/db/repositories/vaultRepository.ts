@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { vault, vaultCategories, vaultReadColumns, type VaultItem, type NewVaultItem } from '@/shared/db/schema';
-import { automaticCategoryNames, boundMailProvider, isAutomaticCategory, paidMembership, vaultCategoryArray } from '@/shared/db/vaultCategories';
+import { automaticCategoryNames, boundMailProvider, isAutomaticCategory, expiringMembership, paidMembership, vaultCategoryArray } from '@/shared/db/vaultCategories';
 
 type VaultRecord = Omit<VaultItem, 'accountPassword' | 'encryptedNote'>;
 
@@ -14,6 +14,7 @@ function vaultFilters(search: string, category: string, mailboxOwner: string | n
         'QQ 邮箱': sql`${boundMailProvider(mailboxOwner)} = 'qq'`,
         '163 邮箱': sql`${boundMailProvider(mailboxOwner)} = '163'`,
         '已充值': paidMembership,
+        '即将到期': expiringMembership,
         '未充值': sql`NOT (${paidMembership})`,
     } as const;
     return and(
@@ -99,9 +100,10 @@ export class VaultRepository {
             qq: sql<number>`count(CASE WHEN ${boundMailProvider(this.mailboxOwner)} = 'qq' THEN 1 END)`,
             netease: sql<number>`count(CASE WHEN ${boundMailProvider(this.mailboxOwner)} = '163' THEN 1 END)`,
             paid: sql<number>`count(CASE WHEN ${paidMembership} THEN 1 END)`,
+            expiring: sql<number>`count(CASE WHEN ${expiringMembership} THEN 1 END)`,
             unpaid: sql<number>`count(CASE WHEN NOT (${paidMembership}) THEN 1 END)`,
         }).from(vault);
-        const counts = [automatic.qq, automatic.netease, automatic.paid, automatic.unpaid];
+        const counts = [automatic.paid, automatic.expiring, automatic.unpaid, automatic.qq, automatic.netease];
         return [
             ...automaticCategoryNames.map((category, index) => ({ category, count: counts[index], automatic: true })),
             ...manual.filter(item => !isAutomaticCategory(item.category)),

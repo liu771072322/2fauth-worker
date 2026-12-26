@@ -1,3 +1,4 @@
+import { EXPIRING } from '../membership'
 import { useLocalStorage } from '@vueuse/core'
 import { ref, shallowRef, computed, watch } from 'vue'
 import { useInfiniteQuery, useQueryClient, keepPreviousData } from '@tanstack/vue-query'
@@ -28,7 +29,16 @@ export function useVaultList(afterLoadRef = null) {
     const searchQuery = ref('')
     const selectedCategory = ref('') // Added for filtering
     const sortOptions = ['manual', 'expiryAsc', 'expiryDesc', 'newest', 'oldest', 'emailAsc', 'emailDesc']
-    const sortBy = useLocalStorage('vault.sortBy', 'manual')
+    const preferredSort = useLocalStorage('vault.sortBy', 'manual')
+    const expirySort = ref('expiryAsc')
+    watch(selectedCategory, () => { expirySort.value = 'expiryAsc' }, { flush: 'sync' })
+    const sortBy = computed({
+        get: () => selectedCategory.value === EXPIRING ? expirySort.value : preferredSort.value,
+        set: value => {
+            if (selectedCategory.value === EXPIRING) expirySort.value = value
+            else preferredSort.value = value
+        }
+    })
     if (!sortOptions.includes(sortBy.value)) sortBy.value = 'manual'
     const pageSize = ref(12)
     const localCategoryStats = ref([]) // 用于持久化加载的兜底缓存
