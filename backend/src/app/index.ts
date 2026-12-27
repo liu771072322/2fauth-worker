@@ -6,6 +6,7 @@ import { EnvBindings, CSP_POLICY } from '@/app/config';
 
 // 稍后我们会在这里引入拆分好的路由模块
 import authRoutes from '@/features/auth/authRoutes';
+import shares from '@/features/share/routes';
 import vaultRoutes from '@/features/vault/vaultRoutes';
 import backupRoutes from '@/features/backup/backupRoutes';
 import telegramRoutes from '@/features/telegram/telegramRoutes';
@@ -90,6 +91,7 @@ app.use('/api/*', async (c, next) => {
 app.route('/api/health', healthRoutes);
 app.route('/api/emergency', emergencyRoutes);
 app.route('/api/oauth', authRoutes);
+app.route('/api/share', shares);
 app.route('/api/vault', vaultRoutes); // 'accounts' is now 'vault'
 app.route('/api/backups', backupRoutes);
 app.route('/api/telegram', telegramRoutes);

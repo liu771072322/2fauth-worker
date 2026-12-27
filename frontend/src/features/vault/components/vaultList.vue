@@ -25,6 +25,7 @@
             <div class="batch-actions flex flex-items-center gap-10">
               <template v-if="selectedIds.length > 0">
                 <span class="batch-text">{{ $t('common.selected_items', { count: selectedIds.length }) }}</span>
+                <el-button plain @click="emit('share', [...selectedIds])">批量分享</el-button>
                 <el-button plain @click="openCategoryAssignment">{{ $t('vault.assign_categories') }}</el-button>
                 <el-button type="danger" plain @click="handleBulkDelete" :loading="isBulkDeleting">
                   <el-icon><Delete /></el-icon> {{ $t('common.delete') }}
@@ -141,13 +142,14 @@
                   </div>
                 </div>
                 
-                <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, vaultItem)">
+                <el-dropdown trigger="click" @command="(cmd) => cmd === 'share' ? emit('share', [vaultItem.id]) : handleCommand(cmd, vaultItem)">
                   <el-icon class="more-icon" @click.stop><MoreFilled /></el-icon>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="qr">
                         <el-icon><Picture /></el-icon> {{ $t('common.export_account') }}
                       </el-dropdown-item>
+                      <el-dropdown-item command="share">分享卡片</el-dropdown-item>
                       <el-dropdown-item command="edit">
                         <el-icon><Edit /></el-icon> {{ $t('common.edit') }}
                       </el-dropdown-item>
@@ -349,7 +351,7 @@ import VaultCardPassword from '@/features/vault/components/vaultCardPassword.vue
 import { EXPIRING, membershipStatus } from '../membership'
 import VaultMembershipExpiry from '@/features/vault/components/vaultMembershipExpiry.vue'
 
-const emit = defineEmits(['switch-tab'])
+const emit = defineEmits(['switch-tab','share'])
 const { t } = useI18n()
 const mailboxes = ref(null)
 

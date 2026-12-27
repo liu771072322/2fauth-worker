@@ -109,6 +109,22 @@ const MIGRATIONS: Migration[] = [
         version: 17,
         name: 'add_vault_encrypted_note',
         sql: 'ALTER TABLE vault ADD COLUMN encrypted_note TEXT;'
+    },
+    {
+        version: 18, name: 'share_links',
+        sql: "CREATE TABLE IF NOT EXISTS share_links (id TEXT PRIMARY KEY, name TEXT NOT NULL, config TEXT NOT NULL, password_hash TEXT, expires INTEGER NOT NULL, quota INTEGER NOT NULL, state TEXT NOT NULL, revision INTEGER NOT NULL, created INTEGER NOT NULL)"
+    },
+    {
+        version: 19, name: 'share_visits',
+        sql: "CREATE TABLE IF NOT EXISTS share_visits (session_hash TEXT PRIMARY KEY, link TEXT NOT NULL REFERENCES share_links(id) ON DELETE CASCADE, revision INTEGER NOT NULL, opened INTEGER NOT NULL, active INTEGER NOT NULL, ip TEXT, device TEXT, browser TEXT)"
+    },
+    {
+        version: 20, name: 'share_visit_index',
+        sql: "CREATE INDEX IF NOT EXISTS share_visit_index ON share_visits(link, opened)"
+    },
+    {
+        version: 21, name: 'share_defaults',
+        sql: "CREATE TABLE IF NOT EXISTS share_defaults (id INTEGER PRIMARY KEY, config TEXT NOT NULL)"
     }
 ];
 

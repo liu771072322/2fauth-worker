@@ -8,7 +8,7 @@
       <el-main class="main-content">
         <!-- 视图：我的账户 -->
         <div v-if="activeTab === 'vault'" class="view-container">
-          <VaultList ref="vaultListRef" @switch-tab="activeTab = $event" />
+          <VaultList @share="startShare" ref="vaultListRef" @switch-tab="activeTab = $event" />
         </div>
 
         <!-- 视图：添加账号 -->
@@ -42,6 +42,9 @@
         <div v-if="activeTab === 'mail-settings'" class="view-container">
           <MailSettings />
         </div>
+        <div v-if="activeTab === 'shares'" class="view-container">
+          <ShareManager :initial="shareIds" @consumed="shareIds = []" />
+        </div>
 
         <!-- 视图：安全设置 -->
         <div v-if="activeTab === 'security'" class="view-container">
@@ -68,6 +71,12 @@ const DataExport    = createAsyncComponent(() => import('@/features/migration/vi
 const DataImport    = createAsyncComponent(() => import('@/features/migration/views/dataImport.vue'))
 const DataBackup    = createAsyncComponent(() => import('@/features/backup/views/dataBackup.vue'))
 const UtilityTools  = createAsyncComponent(() => import('@/features/tools/views/utilityTools.vue'))
+const ShareManager = createAsyncComponent(() => import('@/features/share/Manager.vue'))
+const shareIds = ref([])
+function startShare(ids) {
+  shareIds.value = ids
+  activeTab.value = 'shares'
+}
 const MailSettings = createAsyncComponent(() => import('@/features/mail/mailSettings.vue'))
 const SecuritySettings = createAsyncComponent(() => import('@/features/auth/views/securitySettings.vue'))
 
@@ -76,7 +85,7 @@ const activeTab    = ref(sessionStorage.getItem(sessionKey) || 'vault')
 
 onMounted(() => {
   // 强制校准：如果状态非法，回归默认视图
-  const validTabs = ['vault', 'add-vault-scan', 'add-vault-manual', 'migration-export', 'migration-import', 'backups', 'tools', 'mail-settings', 'security']
+  const validTabs = ['vault', 'add-vault-scan', 'add-vault-manual', 'migration-export', 'migration-import', 'backups', 'tools', 'mail-settings', 'shares', 'security']
   if (!validTabs.includes(activeTab.value)) {
     activeTab.value = 'vault'
   }
