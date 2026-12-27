@@ -55,9 +55,12 @@
         <el-form-item v-if="!form.defaults && form.mode==='user'" label="指定用户的网站登录邮箱">
           <el-input v-model.trim="form.email" placeholder="仅限已获网站登录授权的用户"/>
         </el-form-item>
-        <el-form-item label="展示内容">
+        <el-form-item label="分享页可见内容">
           <el-checkbox-group v-model="form.fields"><el-checkbox value="account">邮箱账号</el-checkbox><el-checkbox value="expiry">会员到期时间</el-checkbox><el-checkbox value="categories">分类标签</el-checkbox></el-checkbox-group>
         </el-form-item>
+        <div style="margin:-8px 0 16px;color:var(--el-text-color-secondary);font-size:13px">
+          账号密码、2FA 验证码和邮箱验证码不随链接分享。原站权限保持不变。
+        </div>
         <el-form-item label="访问次数上限（0 为不限）"><el-input-number v-model="form.quota" :min="0" :precision="0"/></el-form-item>
         <el-alert :type="form.mode==='public'?'warning':'info'" :closable="false" :title="(form.mode==='public'?'持有链接的人都能看到所选内容。':'')+'连续 5 分钟无操作自动锁定。'+(form.id?'修改后原访问会话失效，再次验证将计次。':'')"/>
       </el-form>
@@ -131,6 +134,12 @@ async function save(){
     if(!(expires>Date.now()))return ElMessage.warning('请选择未来的到期时间')
     if(f.mode==='password'&&(f.original!=='password'||f.password)&&f.password.trim().length<8)return ElMessage.warning('访问密码至少 8 位')
     if(f.mode==='user'&&!f.email)return ElMessage.warning('请输入指定用户的登录邮箱')
+  }
+  if(f.mode==='public'){
+    try{
+      const names={account:'邮箱账号',expiry:'会员到期时间',categories:'分类标签'}
+      await ElMessageBox.confirm('任何持有链接的人都可以查看'+f.fields.map(k=>names[k]).join('、')+'。',f.defaults?'将公开链接设为默认方式？':'确认公开分享？',{type:'warning',confirmButtonText:'确认',cancelButtonText:'返回修改'})
+    }catch{return}
   }
   busy.value=true
   try{
